@@ -768,7 +768,7 @@ function App() {
               <p className="hero-caption">{t('heroCaption')}</p>
               <div className="hero-actions"><button className="primary-button" type="button" onClick={continueFromCatalog}>{t('continue')} <ArrowRight size={17} /></button><span className="secure-note"><ShieldCheck size={15} /> {authStatus === 'ready' ? t('connected') : t('openInTelegram')}</span></div>
             </div>
-            <div className="hero-art" aria-hidden="true"><div className="hero-ring" /><img src="/products/diamond-2398.webp" alt="" /><span className="hero-chip"><Gem size={14} /> ASTJ</span></div>
+            <div className="hero-art" aria-hidden="true"><div className="hero-ring" /><img src="./products/diamond-2398.webp" alt="" /><span className="hero-chip"><Gem size={14} /> ASTJ</span></div>
           </section>
 
           <section className="catalog-section" aria-labelledby="catalog-title">
