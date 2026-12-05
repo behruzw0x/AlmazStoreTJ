@@ -252,7 +252,12 @@ a { color: inherit; text-decoration: none; }
   .hero-section { grid-template-columns: 1fr; min-height: auto; margin: 12px 0 35px; padding: 28px 22px 12px; }
   .hero-section h1 { max-width: 470px; font-size: clamp(43px, 13vw, 68px); }
   .hero-art { height: 210px !important; margin-top: 1px; }
-  .hero-art img { width: 52% !important; max-width: 145px !important; transform: translateY(-28px) !important; }
+  .hero-art img {
+  width: 64% !important;
+  max-width: 175px !important;
+  transform: translateY(-16px) !important;
+  border-radius: 26px;
+  }
   .hero-ring { width: 170px; height: 170px; }
   .hero-chip { right: 9%; bottom: 12px; }
   .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
