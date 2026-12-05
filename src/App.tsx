@@ -78,7 +78,7 @@ const WA_LINK = 'https://wa.me/992800076063';
 const REVIEWS_LINK = 'https://t.me/otz_behruz';
 const TELEGRAM_SUPPORT = 'https://t.me/behruz63s';
 const RULES_LINK = 'https://t.me/behruz_prav/3';
-const HAS_LICENSED_AUDIO = false;
+const HAS_LICENSED_AUDIO = true;
 
 const translations: Record<Language, Record<string, string>> = {
   tj: {
@@ -452,7 +452,7 @@ function App() {
   const [ordersOpen, setOrdersOpen] = useState(false);
   const [orders, setOrders] = useState<StoredOrder[]>(readOrders);
   const [snowEnabled, setSnowEnabled] = useState(() => getStored('almaz_snow', '1') !== '0');
-  const [musicEnabled, setMusicEnabled] = useState(() => getStored('almaz_music', '0') === '1');
+  const [musicEnabled, setMusicEnabled] = useState(() => getStored('almaz_music', '1') !== '0');
   const [toast, setToast] = useState('');
   const [error, setError] = useState('');
   const [authStatus, setAuthStatus] = useState<AuthStatus>('checking');
@@ -507,11 +507,43 @@ function App() {
 
   useEffect(() => {
     setStored('almaz_music', musicEnabled ? '1' : '0');
-    if (musicEnabled && HAS_LICENSED_AUDIO && audioRef.current) {
-      void audioRef.current.play().catch(() => undefined);
-    } else if (!musicEnabled && audioRef.current) {
-      audioRef.current.pause();
+
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    audio.volume = 0.35;
+
+    if (!musicEnabled) {
+      audio.pause();
+      return;
     }
+
+    let active = true;
+    let playbackStarted = false;
+
+    const removeStartListeners = () => {
+      window.removeEventListener('scroll', tryPlay);
+      window.removeEventListener('touchmove', tryPlay);
+    };
+
+    const tryPlay = () => {
+      if (!active || playbackStarted) return;
+
+      void audio.play().then(() => {
+        if (!active) return;
+        playbackStarted = true;
+        removeStartListeners();
+      }).catch(() => undefined);
+    };
+
+    tryPlay();
+    window.addEventListener('scroll', tryPlay, { passive: true });
+    window.addEventListener('touchmove', tryPlay, { passive: true });
+
+    return () => {
+      active = false;
+      removeStartListeners();
+    };
   }, [musicEnabled]);
 
   const selectedItems = useMemo(() => products
@@ -711,7 +743,7 @@ function App() {
       <div className="ambient ambient-one" />
       <div className="ambient ambient-two" />
       {snowEnabled && <div className="snow-layer" aria-hidden="true">{snowflakes.map((flake, index) => <span key={index} style={{ left: flake.left, animationDelay: flake.delay, animationDuration: flake.duration, width: flake.size, height: flake.size }} />)}</div>}
-      <audio ref={audioRef} loop aria-hidden="true" />
+      <audio ref={audioRef} src="./jingle-bells.mp3" preload="auto" loop aria-hidden="true" />
       <header className="site-header">
         <button className="brand-lockup" type="button" onClick={() => { setOrdersOpen(false); setSettingsOpen(false); setScreen('catalog'); }} aria-label="AlmazStoreTJ home">
           <span className="brand-mark"><Gem size={22} strokeWidth={2.5} /></span>
