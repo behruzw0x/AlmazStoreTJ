@@ -255,7 +255,6 @@ a { color: inherit; text-decoration: none; }
   .hero-art img {
   width: 64% !important;
   max-width: 175px !important;
-  transform: translateY(-16px) !important;
   border-radius: 26px;
   }
   .hero-ring { width: 170px; height: 170px; }
