@@ -2,19 +2,20 @@
 <html lang="tg">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
   *{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
-  html,body{width:1000px;height:1340px;overflow:hidden;position:relative}
-  .bg{position:absolute;top:0;left:-1px;width:1002px;height:1340px;object-fit:fill}
-  .val{position:absolute;right:155px;text-align:right;font-weight:800;font-size:27px;color:#0f172a;max-width:440px;line-height:1.18;word-break:break-word}
-  #id{top:635px}
-  #pkg{top:746px}
-  #price{top:857px;color:#059669;font-size:29px}
-  #uid{top:968px;color:#0284c7;font-size:29px}
+  html,body{width:100%;height:134vw;min-height:100vh;overflow:hidden;position:relative;background:#d9efff}
+  .bg{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:fill;display:block}
+  .val{position:absolute;right:15.5%;text-align:right;font-weight:800;font-size:2.7vw;color:#0f172a;max-width:44%;line-height:1.18;overflow-wrap:anywhere}
+  #id{top:47.4%}
+  #pkg{top:55.7%}
+  #price{top:63.96%;color:#059669;font-size:2.9vw}
+  #uid{top:72.24%;color:#0284c7;font-size:2.9vw}
 </style>
 </head>
 <body>
-  <img class="bg" src="receipt-bg.jpg"/>
+  <img class="bg" src="receipt-bg.jpg" alt="AlmazStoreTJ receipt background"/>
   <div class="val" id="id"></div>
   <div class="val" id="pkg"></div>
   <div class="val" id="price"></div>
@@ -25,7 +26,7 @@
     const pkg = p.get('pkg') || '';
     const pkgEl = document.getElementById('pkg');
     pkgEl.textContent = pkg;
-    if (pkg.length > 22) { pkgEl.style.fontSize = '21px'; pkgEl.style.top = '738px'; }
+    if (pkg.length > 22) { pkgEl.style.fontSize = '2.1vw'; pkgEl.style.top = '55.1%'; }
     const rawPrice = Number(p.get('price'));
     document.getElementById('price').textContent = (Number.isFinite(rawPrice) ? rawPrice.toFixed(2) : (p.get('price') || '')) + ' сомонӣ';
     document.getElementById('uid').textContent = p.get('uid') || '';
