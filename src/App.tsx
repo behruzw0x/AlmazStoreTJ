@@ -1,5 +1,6 @@
 import { ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { CircleAlert } from "lucide-react";
 import {
   ArrowLeft,
   ArrowLeftRight,
@@ -520,7 +521,7 @@ function App() {
           const result: unknown = await response.json().catch(() => null);
           if (controller.signal.aborted) return;
           if (!response.ok || !isRecord(result) || result['success'] !== true) {
-            setUidCheckError('<CircleAlert size={16} /> Аккаунт ёфт нашуд. Лутфан дурустии UID-ро санҷед.');
+            setUidCheckError('<CircleAlert size={16} /> <span>Аккаунт ёфт нашуд. Лутфан дурустии UID-ро санҷед.</span>');
             return;
           }
           const nestedData = isRecord(result['data']) ? result['data'] : null;
@@ -529,14 +530,14 @@ function App() {
             nestedData?.['nickname'] || nestedData?.['name'] || nestedData?.['player_name'] ||
             nestedResult?.['nickname'] || '').trim();
           if (!nickname) {
-            setUidCheckError('<CircleAlert size={16} /> Аккаунт ёфт нашуд. Лутфан дурустии UID-ро санҷед.');
+            setUidCheckError('<CircleAlert size={16} /> <span>Аккаунт ёфт нашуд. Лутфан дурустии UID-ро санҷед.</span>');
             return;
           }
           setUidNickname(nickname);
           setUidVerifiedFor(normalized);
         } catch {
           if (!controller.signal.aborted) {
-            setUidCheckError('<CircleAlert size={16} /> Аккаунт ёфт нашуд. Лутфан дурустии UID-ро санҷед.');
+            setUidCheckError('<CircleAlert size={16} /> <span>Аккаунт ёфт нашуд. Лутфан дурустии UID-ро санҷед.</span>');
           }
         } finally {
           if (!controller.signal.aborted) setUidChecking(false);
