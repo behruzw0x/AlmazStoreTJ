@@ -651,7 +651,7 @@ function App() {
         const response = await fetch(`${ASTJ_API}/api/check-uid`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ uid: normalized, product_id: 'topup-a1b2c3d4e5' }),
+          body: JSON.stringify({ uid: normalized }),
         });
         const result: unknown = await response.json().catch(() => null);
         if (!response.ok || !isRecord(result) || result['success'] !== true) {
