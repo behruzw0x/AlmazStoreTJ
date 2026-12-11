@@ -451,6 +451,8 @@ function App() {
   const [uidError, setUidError] = useState('');
   const [uidChecking, setUidChecking] = useState(false);
   const [uidNickname, setUidNickname] = useState('');
+  const [uidCheckError, setUidCheckError] = useState('');
+  const [uidVerifiedFor, setUidVerifiedFor] = useState('');
   const [payment, setPayment] = useState<PaymentMethod | null>(null);
   const [screenshot, setScreenshot] = useState<string | null>(null);
   const [imageProcessing, setImageProcessing] = useState(false);
@@ -476,13 +478,76 @@ function App() {
   const category = categoryByStore[store];
   const selection = selectionByStore[store];
   const uid = recipientByStore[store];
-  const setUid = (value: string): void => { setRecipientByStore((current) => ({ ...current, [store]: value })); setUidNickname(''); };
+  const setUid = (value: string): void => {
+    setRecipientByStore((current) => ({ ...current, [store]: value }));
+    setUidNickname('');
+    setUidVerifiedFor('');
+    setUidCheckError('');
+    setUidError('');
+    setUidChecking(false);
+  };
   const setCategory = (value: string): void => setCategoryByStore((current) => ({ ...current, [store]: value }));
 
   const applyCatalog = (payload: CatalogPayload): void => {
     setCatalog(payload.products);
     setHeroImages(payload.hero);
   };
+
+  useEffect(() => {
+    if (screen !== 'uid' || store !== 'freefire') return;
+    const normalized = uid.trim();
+    if (!/^\d{5,12}$/.test(normalized)) {
+      setUidChecking(false);
+      setUidNickname('');
+      setUidVerifiedFor('');
+      setUidCheckError('');
+      return;
+    }
+    const controller = new AbortController();
+    setUidChecking(true);
+    setUidNickname('');
+    setUidVerifiedFor('');
+    setUidCheckError('');
+    const timeout = window.setTimeout(() => {
+      void (async () => {
+        try {
+          const response = await fetch(`${ASTJ_API}/api/check-uid`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ uid: normalized }),
+            signal: controller.signal,
+          });
+          const result: unknown = await response.json().catch(() => null);
+          if (controller.signal.aborted) return;
+          if (!response.ok || !isRecord(result) || result['success'] !== true) {
+            setUidCheckError('⚠️ Аккаунт ёфт нашуд ё хатогӣ рух дод. Лутфан дурустии UID-ро санҷед.');
+            return;
+          }
+          const nestedData = isRecord(result['data']) ? result['data'] : null;
+          const nestedResult = isRecord(result['result']) ? result['result'] : null;
+          const nickname = String(result['nickname'] || result['name'] || result['player_name'] || result['username'] ||
+            nestedData?.['nickname'] || nestedData?.['name'] || nestedData?.['player_name'] ||
+            nestedResult?.['nickname'] || '').trim();
+          if (!nickname) {
+            setUidCheckError('⚠️ Аккаунт ёфт нашуд ё хатогӣ рух дод. Лутфан дурустии UID-ро санҷед.');
+            return;
+          }
+          setUidNickname(nickname);
+          setUidVerifiedFor(normalized);
+        } catch {
+          if (!controller.signal.aborted) {
+            setUidCheckError('⚠️ Аккаунт ёфт нашуд ё хатогӣ рух дод. Лутфан дурустии UID-ро санҷед.');
+          }
+        } finally {
+          if (!controller.signal.aborted) setUidChecking(false);
+        }
+      })();
+    }, 700);
+    return () => {
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [screen, store, uid]);
 
   useEffect(() => {
     let active = true;
@@ -604,6 +669,9 @@ function App() {
     setScreenshot(null);
     setError('');
     setUidError('');
+    setUidChecking(false);
+    setUidCheckError('');
+    setUidVerifiedFor('');
     setOrdersOpen(false);
     setScreen('catalog');
   };
@@ -629,50 +697,20 @@ function App() {
         return;
       }
       setUid(username);
-    } else {
-      const normalized = uid.trim();
-      if (!normalized) {
-        setUidError(t('uidRequired'));
-        return;
-      }
-      if (!isValidUid(normalized)) {
-        setUidError(t('uidInvalid'));
-        return;
-      }
-      if (uidNickname) {
-        setUidError('');
-        setError('');
-        setScreen('payment');
-        return;
-      }
-      setUidChecking(true);
-      setUidNickname('');
-      try {
-        const response = await fetch(`${ASTJ_API}/api/check-uid`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ uid: normalized }),
-        });
-        const result: unknown = await response.json().catch(() => null);
-        if (!response.ok || !isRecord(result) || result['success'] !== true) {
-          const message = isRecord(result) ? String(result['error'] || result['message'] || '') : '';
-          setUidError(message || 'Аккаунт ёфт нашуд. UID-ро санҷед.');
-          return;
-        }
-        const nickname = String(result['nickname'] || result['nick_name'] || result['player_name'] ||
-          (isRecord(result['data']) ? result['data']['nickname'] || result['data']['player_name'] || '' : '')).trim();
-        if (!nickname) {
-          setUidError('Аккаунт тасдиқ нашуд: никнейм гирифта нашуд.');
-          return;
-        }
-        setUidNickname(nickname);
-        return;
-      } catch {
-        setUidError('Санҷиши UID муваффақ нашуд. Пайвастшавиро санҷед.');
-        return;
-      } finally {
-        setUidChecking(false);
-      }
+      setUidError('');
+      setError('');
+      setScreen('payment');
+      return;
+    }
+
+    const normalized = uid.trim();
+    if (!/^\d{5,12}$/.test(normalized)) {
+      setUidError(t('uidInvalid'));
+      return;
+    }
+    if (uidChecking || !uidNickname || uidVerifiedFor !== normalized) {
+      setUidError('Аввал интизор шавед, то никнейми аккаунт тасдиқ шавад.');
+      return;
     }
     setUidError('');
     setError('');
@@ -900,7 +938,7 @@ function App() {
           <section className="trust-strip"><div><ShieldCheck size={20} /><span><strong>{t('connected')}</strong><small>{brandSub}</small></span></div><div><WalletCards size={20} /><span><strong>{t('payAlif')}</strong><small>{t('payDC')}</small></span></div><div><Headphones size={20} /><span><strong>{t('support')}</strong><small>@behruz63s</small></span></div></section>
         </>}
 
-        {screen !== 'catalog' && screen !== 'confirmation' && <OrderScreen screen={screen} store={store} recents={recents[store]} submitting={submitting} t={t} language={language} selectedItems={selectedItems} totalLabel={totalLabel} uid={uid} uidError={uidError} uidChecking={uidChecking} uidNickname={uidNickname} payment={payment} screenshot={screenshot} imageProcessing={imageProcessing} error={error} setUid={setUid} onBack={stepBack} onUidContinue={continueFromUid} onPaymentSelect={choosePayment} onPaymentContinue={continueFromPayment} onFile={handleFile} onRemoveScreenshot={() => { setScreenshot(null); if (fileInputRef.current) fileInputRef.current.value = ''; }} onSubmit={submitOrder} fileInputRef={fileInputRef} />}
+        {screen !== 'catalog' && screen !== 'confirmation' && <OrderScreen screen={screen} store={store} recents={recents[store]} submitting={submitting} t={t} language={language} selectedItems={selectedItems} totalLabel={totalLabel} uid={uid} uidError={uidError} uidChecking={uidChecking} uidNickname={uidNickname} uidCheckError={uidCheckError} uidVerifiedFor={uidVerifiedFor} payment={payment} screenshot={screenshot} imageProcessing={imageProcessing} error={error} setUid={setUid} onBack={stepBack} onUidContinue={continueFromUid} onPaymentSelect={choosePayment} onPaymentContinue={continueFromPayment} onFile={handleFile} onRemoveScreenshot={() => { setScreenshot(null); if (fileInputRef.current) fileInputRef.current.value = ''; }} onSubmit={submitOrder} fileInputRef={fileInputRef} />}
 
         {screen === 'confirmation' && lastOrder && <ConfirmationScreen order={lastOrder} t={t} onDone={resetOrder} />}
       </main>
@@ -951,6 +989,8 @@ type OrderScreenProps = {
   uidError: string;
   uidChecking: boolean;
   uidNickname: string;
+  uidCheckError: string;
+  uidVerifiedFor: string;
   payment: PaymentMethod | null;
   screenshot: string | null;
   imageProcessing: boolean;
@@ -966,11 +1006,11 @@ type OrderScreenProps = {
   fileInputRef: { current: HTMLInputElement | null };
 };
 
-function OrderScreen({ screen, store, recents, submitting, t, language, selectedItems, totalLabel, uid, uidError, uidChecking, uidNickname, payment, screenshot, imageProcessing, error, setUid, onBack, onUidContinue, onPaymentSelect, onPaymentContinue, onFile, onRemoveScreenshot, onSubmit, fileInputRef }: OrderScreenProps) {
+function OrderScreen({ screen, store, recents, submitting, t, language, selectedItems, totalLabel, uid, uidError, uidChecking, uidNickname, uidCheckError, uidVerifiedFor, payment, screenshot, imageProcessing, error, setUid, onBack, onUidContinue, onPaymentSelect, onPaymentContinue, onFile, onRemoveScreenshot, onSubmit, fileInputRef }: OrderScreenProps) {
   const step = screen === 'uid' ? 1 : screen === 'payment' ? 2 : 3;
   const isTelegram = store === 'telegram';
   return <section className="order-screen"><div className="order-header"><button className="back-button" type="button" onClick={onBack}><ArrowLeft size={18} /> {t('back')}</button><span className="step-count">0{step} / 03</span></div><div className="order-layout"><div className="order-copy"><p className="eyebrow"><Sparkles size={14} /> {t('orderSummary')}</p><h1>{screen === 'uid' ? t(isTelegram ? 'tgUserTitle' : 'uidTitle') : screen === 'payment' ? t('paymentTitle') : t('screenshotTitle')}</h1><p>{screen === 'uid' ? t(isTelegram ? 'tgUserHint' : 'uidHint') : screen === 'payment' ? t('paymentHint') : t('screenshotHint')}</p><div className="order-summary-card"><div className="summary-label"><Clipboard size={15} /> {t('orderSummary')}</div>{selectedItems.map(({ product, quantity }) => <div className="summary-line" key={product.key}><span>{product.name[language]} × {quantity}</span><strong>{money(lineTotal(product, quantity))} {t('currency')}</strong></div>)}<div className="summary-total"><span>{t('total')}</span><strong>{totalLabel}</strong></div></div></div><div className="order-card">
-    {screen === 'uid' && <div className="form-stack"><label className="field-label" htmlFor="player-uid">{isTelegram ? t('tgUserLabel') : 'UID'}</label><div className={`input-wrap ${uidError ? 'has-error' : ''}`}>{isTelegram ? <AtSign size={18} /> : <UserRound size={18} />}{isTelegram ? <input id="player-uid" type="text" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={60} value={uid} onChange={(event) => setUid(event.target.value.replace(/\s/g, ''))} placeholder={t('tgUserPlaceholder')} autoFocus /> : <input id="player-uid" inputMode="numeric" maxLength={12} value={uid} onChange={(event) => setUid(event.target.value.replace(/\D/g, ''))} placeholder={t('uidPlaceholder')} autoFocus />}</div>{uidError && <p className="field-error"><CircleAlert size={14} /> {uidError}</p>}{recents.length > 0 && <div className="recent-recipients"><span>{t('recentRecipients')}</span><div>{recents.map((item) => <button type="button" key={item} className={uid === item ? 'active' : ''} onClick={() => setUid(item)}>{isTelegram ? `@${item}` : item}</button>)}</div></div>}{uidNickname && !isTelegram && <p className="field-success">✅ Аккаунт ёфт шуд: <strong>{uidNickname}</strong></p>}<button className="primary-button full" type="button" disabled={uidChecking} onClick={onUidContinue}>{uidChecking ? 'Санҷиши UID…' : t('continue')} <ArrowRight size={17} /></button></div>}
+    {screen === 'uid' && <div className="form-stack"><label className="field-label" htmlFor="player-uid">{isTelegram ? t('tgUserLabel') : 'UID'}</label><div className={`input-wrap ${uidError ? 'has-error' : ''}`}>{isTelegram ? <AtSign size={18} /> : <UserRound size={18} />}{isTelegram ? <input id="player-uid" type="text" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={60} value={uid} onChange={(event) => setUid(event.target.value.replace(/\s/g, ''))} placeholder={t('tgUserPlaceholder')} autoFocus /> : <input id="player-uid" inputMode="numeric" maxLength={12} value={uid} onChange={(event) => setUid(event.target.value.replace(/\D/g, ''))} placeholder={t('uidPlaceholder')} autoFocus />}</div>{uidError && <p className="field-error"><CircleAlert size={14} /> {uidError}</p>}{!isTelegram && uid.length > 0 && <div className="uid-check-box" style={{ border: `1px solid ${uidNickname ? 'rgba(34,197,94,.60)' : 'rgba(234,179,8,.65)'}`, background: uidNickname ? 'rgba(34,197,94,.10)' : 'rgba(234,179,8,.10)', color: uidNickname ? '#16a34a' : '#ca8a04', borderRadius: 12, padding: '11px 13px', fontSize: 13, lineHeight: 1.5 }} role="status" aria-live="polite">{uidChecking ? '⏳ Санҷиши аккаунт...' : uidNickname ? <>✅ Никнейм: <strong>{uidNickname}</strong></> : uidCheckError ? uidCheckError : /^\d{5,12}$/.test(uid) ? '⏳ Санҷиши аккаунт...' : 'UID бояд аз 5 то 12 рақам бошад.'}</div>}{recents.length > 0 && <div className="recent-recipients"><span>{t('recentRecipients')}</span><div>{recents.map((item) => <button type="button" key={item} className={uid === item ? 'active' : ''} onClick={() => setUid(item)}>{isTelegram ? `@${item}` : item}</button>)}</div></div>}<button className="primary-button full" type="button" disabled={isTelegram ? false : uidChecking || !uidNickname || uidVerifiedFor !== uid.trim()} onClick={onUidContinue}>{uidChecking ? 'Санҷиши UID…' : t('continue')} <ArrowRight size={17} /></button></div>}
     {screen === 'payment' && <div className="form-stack"><PaymentOption method="alif" selected={payment === 'alif'} icon={<img src={assetUrl('products/payment-alif.webp')} alt="" />} label={t('payAlif')} onClick={() => onPaymentSelect('alif')} /><PaymentOption method="dc" selected={payment === 'dc'} icon={<img src={assetUrl('products/payment-dc.webp')} alt="" />} label={t('payDC')} onClick={() => onPaymentSelect('dc')} /><PaymentOption method="other" selected={payment === 'other'} icon={<Banknote size={22} />} label={t('payOther')} onClick={() => onPaymentSelect('other')} /><div className="payment-reminder"><Info size={16} /><span>{t('exactAmount')} <strong>{totalLabel}</strong></span></div>{error && <p className="field-error"><CircleAlert size={14} /> {error}</p>}<button className="primary-button full" type="button" onClick={onPaymentContinue}>{t('continue')} <ArrowRight size={17} /></button></div>}
     {screen === 'screenshot' && <div className="form-stack"><input ref={fileInputRef} className="hidden-file" type="file" accept="image/*" onChange={(event) => void onFile(event)} />{screenshot ? <div className="image-preview"><img src={screenshot} alt="Payment receipt preview" /><button type="button" onClick={onRemoveScreenshot} aria-label={t('removeScreenshot')}><Trash2 size={16} /></button></div> : <button className="upload-zone" type="button" onClick={() => fileInputRef.current?.click()}><span><ImagePlus size={26} /></span><strong>{t('chooseScreenshot')}</strong><small>PNG, JPG</small></button>}{imageProcessing && <p className="processing"><RotateCcw size={14} /> {t('screenshotHint')}</p>}{error && <p className="field-error"><CircleAlert size={14} /> {error}</p>}<button className="primary-button full" type="button" disabled={imageProcessing || submitting} onClick={() => void onSubmit()}>{submitting ? t('sending') : t('submitOrder')} <Upload size={17} /></button></div>}
   </div></div></section>;
