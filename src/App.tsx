@@ -520,7 +520,7 @@ function App() {
           const result: unknown = await response.json().catch(() => null);
           if (controller.signal.aborted) return;
           if (!response.ok || !isRecord(result) || result['success'] !== true) {
-            setUidCheckError('⚠️ Аккаунт ёфт нашуд ё хатогӣ рух дод. Лутфан дурустии UID-ро санҷед.');
+            setUidCheckError('<CircleAlert size={16} /> Аккаунт ёфт нашуд. Лутфан дурустии UID-ро санҷед.');
             return;
           }
           const nestedData = isRecord(result['data']) ? result['data'] : null;
@@ -529,14 +529,14 @@ function App() {
             nestedData?.['nickname'] || nestedData?.['name'] || nestedData?.['player_name'] ||
             nestedResult?.['nickname'] || '').trim();
           if (!nickname) {
-            setUidCheckError('⚠️ Аккаунт ёфт нашуд ё хатогӣ рух дод. Лутфан дурустии UID-ро санҷед.');
+            setUidCheckError('<CircleAlert size={16} /> Аккаунт ёфт нашуд. Лутфан дурустии UID-ро санҷед.');
             return;
           }
           setUidNickname(nickname);
           setUidVerifiedFor(normalized);
         } catch {
           if (!controller.signal.aborted) {
-            setUidCheckError('⚠️ Аккаунт ёфт нашуд ё хатогӣ рух дод. Лутфан дурустии UID-ро санҷед.');
+            setUidCheckError('<CircleAlert size={16} /> Аккаунт ёфт нашуд. Лутфан дурустии UID-ро санҷед.');
           }
         } finally {
           if (!controller.signal.aborted) setUidChecking(false);
