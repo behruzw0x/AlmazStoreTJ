@@ -948,7 +948,7 @@ function App() {
 
       {hasSelection && screen === 'catalog' && <div className="checkout-dock"><div><small>{t('orderSummary')}</small><strong>{selectedItems.length} · {totalLabel}</strong></div><button className="primary-button compact" type="button" onClick={continueFromCatalog}>{t('continue')} <ArrowRight size={16} /></button></div>}
 
-      {ordersOpen && <OrdersPanel orders={orders} t={t} onClose={() => setOrdersOpen(false)} />}
+      {ordersOpen && <OrdersPanel orders={orders} initData={initData} t={t} onClose={() => setOrdersOpen(false)} />}
       {settingsOpen && <SettingsPanel language={language} t={t} snowEnabled={snowEnabled} musicEnabled={musicEnabled} openFaq={openFaq} setLanguage={setLanguage} setSnowEnabled={setSnowEnabled} setMusicEnabled={setMusicEnabled} setOpenFaq={setOpenFaq} onClose={() => setSettingsOpen(false)} />}
       {bankOpen && <BankModal t={t} totalLabel={totalLabel} onCopy={copyNumber} onClose={() => setBankOpen(false)} />}
       {adminOpen && isAdmin && <AdminPanel t={t} language={language} initData={initData} catalog={catalog} heroImages={heroImages} onCatalog={applyCatalog} onClose={() => setAdminOpen(false)} />}
@@ -1027,11 +1027,84 @@ function ConfirmationScreen({ order, t, onDone }: ConfirmationProps) {
   return <section className="confirmation"><div className="confirmation-mark"><Check size={38} /></div><p className="eyebrow"><BadgeCheck size={14} /> {t('orderSent')}</p><h1>{t('orderSent')}</h1><p>{t('orderSentHint')}</p><div className="confirmation-card"><div><span>{t('orderId')}</span><strong>{order.id}</strong></div><div><span>{t(order.store === 'telegram' ? 'tgRecipient' : 'playerId')}</span><strong>{order.uid}</strong></div><div><span>{t('total')}</span><strong>{order.price}</strong></div></div><button className="primary-button" type="button" onClick={onDone}>{t('done')} <ArrowRight size={17} /></button></section>;
 }
 
-type OrdersPanelProps = { orders: StoredOrder[]; t: (key: string) => string; onClose: () => void };
-function OrdersPanel({ orders, t, onClose }: OrdersPanelProps) {
-  return <div className="overlay"><button className="overlay-backdrop" type="button" onClick={onClose} aria-label={t('close')} /><aside className="side-panel"><div className="panel-header"><div><p className="eyebrow"><Package size={14} /> {t('orders')}</p><h2>{t('orders')}</h2></div><button className="icon-button" type="button" onClick={onClose} aria-label={t('close')}><X size={18} /></button></div>{orders.length === 0 ? <div className="empty-state"><Package size={34} /><p>{t('noOrders')}</p></div> : <div className="orders-list">{orders.map((order) => <article className="order-history-card" key={`${order.id}-${order.date}`}><div><strong>{order.id}</strong><span>{new Date(order.date).toLocaleString()}</span></div><p>{order.pkgName}</p><footer><span>{order.uid}</span><strong>{order.price}</strong></footer></article>)}</div>}</aside></div>;
-}
+type OrdersPanelProps = { orders: StoredOrder[]; initData: string; t: (key: string) => string; onClose: () => void };
+function OrdersPanel({ orders, initData, t, onClose }: OrdersPanelProps) {
+  const [liveOrders, setLiveOrders] = useState<StoredOrder[]>(orders);
+  const [loading, setLoading] = useState(false);
 
+  useEffect(() => {
+    if (!initData) return;
+    setLoading(true);
+    fetch(`${ASTJ_API}/my-orders`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ initData }),
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.success && Array.isArray(data.orders)) {
+          setLiveOrders(
+            data.orders.map((o: Record<string, unknown>) => ({
+              id: String(o.order_id || ''),
+              uid: String(o.uid || ''),
+              pkg: '',
+              pkgName: String(o.package_name || ''),
+              price: `${o.price} ${t('currency')}`,
+              status: String(o.status || 'pending'),
+              date: String(o.created_at || ''),
+              store: o.service_type === 'telegram' ? 'telegram' : 'freefire',
+            }))
+          );
+        }
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, [initData]);
+
+  const getStatusMeta = (status: string) => {
+    if (status === 'completed') return { symbol: '✓', label: 'Иҷро шуд', color: '#22c55e', bg: 'rgba(34, 197, 94, 0.12)', border: 'rgba(34, 197, 94, 0.35)' };
+    if (status === 'rejected') return { symbol: '✕', label: 'Рад шуд', color: '#ef4444', bg: 'rgba(239, 68, 68, 0.12)', border: 'rgba(239, 68, 68, 0.35)' };
+    if (status === 'processing') return { symbol: '◈', label: 'Дар ҳоли иҷро', color: '#38bdf8', bg: 'rgba(56, 189, 248, 0.12)', border: 'rgba(56, 189, 248, 0.35)' };
+    return { symbol: '◌', label: t('pending'), color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.12)', border: 'rgba(245, 158, 11, 0.35)' };
+  };
+
+  return (
+    <div className="overlay">
+      <button className="overlay-backdrop" type="button" onClick={onClose} aria-label={t('close')} />
+      <aside className="side-panel">
+        <div className="panel-header">
+          <div><p className="eyebrow"><Package size={14} /> {t('orders')}</p><h2>{t('orders')}</h2></div>
+          <button className="icon-button" type="button" onClick={onClose} aria-label={t('close')}><X size={18} /></button>
+        </div>
+        {loading && liveOrders.length === 0 ? (
+          <div className="empty-state"><RotateCcw size={28} /><p>Боргузорӣ...</p></div>
+        ) : liveOrders.length === 0 ? (
+          <div className="empty-state"><Package size={34} /><p>{t('noOrders')}</p></div>
+        ) : (
+          <div className="orders-list">
+            {liveOrders.map((order) => {
+              const st = getStatusMeta(order.status);
+              return (
+                <article className="order-history-card" key={`${order.id}-${order.date}`}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                    <strong>{order.id}</strong>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '3px 9px', borderRadius: 999, fontSize: 11.5, fontWeight: 600, color: st.color, background: st.bg, border: `1px solid ${st.border}` }}>
+                      <span>{st.symbol}</span><span>{st.label}</span>
+                    </span>
+                  </div>
+                  <p>{order.pkgName}</p>
+                  <footer><span>{order.uid}</span><strong>{order.price}</strong></footer>
+                  {order.date && <small style={{ display: 'block', marginTop: 6, opacity: 0.65, fontSize: 11 }}>{new Date(order.date).toLocaleString()}</small>}
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </aside>
+    </div>
+  );
+                         }
+              
 type SettingsPanelProps = { language: Language; t: (key: string) => string; snowEnabled: boolean; musicEnabled: boolean; openFaq: number | null; setLanguage: (language: Language) => void; setSnowEnabled: (enabled: boolean) => void; setMusicEnabled: (enabled: boolean) => void; setOpenFaq: (index: number | null) => void; onClose: () => void };
 function SettingsPanel({ language, t, snowEnabled, musicEnabled, openFaq, setLanguage, setSnowEnabled, setMusicEnabled, setOpenFaq, onClose }: SettingsPanelProps) {
   const faqs = [{ q: t('faq1'), a: t('faq1a') }, { q: t('faq2'), a: t('faq2a') }, { q: t('faq3'), a: t('faq3a') }];
