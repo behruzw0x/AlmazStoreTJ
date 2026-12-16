@@ -1,6 +1,5 @@
 import { ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { CircleAlert } from "lucide-react";
 import {
   ArrowLeft,
   ArrowLeftRight,
@@ -689,23 +688,7 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
     setScreen('uid');
   };
 
-  const continueFromUid = async (): Promise<void> => {
-    try {
-  const qRes = await fetch(`${ASTJ_API}/api/quote-price`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ price: total }),
-  });
-  const qData = await qRes.json().catch(() => null);
-  if (qData?.ok && typeof qData.price === 'number') {
-    setPayableTotal(qData.price);
-  } else {
-    setPayableTotal(total);
-  }
-} catch {
-  setPayableTotal(total);
-}
-setScreen('payment');
+    const continueFromUid = async (): Promise<void> => {
     if (isTelegram) {
       const username = normalizeUsername(uid);
       if (!username) {
@@ -717,23 +700,35 @@ setScreen('payment');
         return;
       }
       setUid(username);
-      setUidError('');
-      setError('');
-      setScreen('payment');
-      return;
+    } else {
+      const normalized = uid.trim();
+      if (!/^\d{5,12}$/.test(normalized)) {
+        setUidError(t('uidInvalid'));
+        return;
+      }
+      if (uidChecking || !uidNickname || uidVerifiedFor !== normalized) {
+        setUidError('Аввал интизор шавед, то никнейми аккаунт тасдиқ шавад.');
+        return;
+      }
     }
 
-    const normalized = uid.trim();
-    if (!/^\d{5,12}$/.test(normalized)) {
-      setUidError(t('uidInvalid'));
-      return;
-    }
-    if (uidChecking || !uidNickname || uidVerifiedFor !== normalized) {
-      setUidError('Аввал интизор шавед, то никнейми аккаунт тасдиқ шавад.');
-      return;
-    }
     setUidError('');
     setError('');
+    try {
+      const qRes = await fetch(`${ASTJ_API}/api/quote-price`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ price: total }),
+      });
+      const qData = await qRes.json().catch(() => null);
+      if (qData?.ok && typeof qData.price === 'number') {
+        setPayableTotal(qData.price);
+      } else {
+        setPayableTotal(total);
+      }
+    } catch {
+      setPayableTotal(total);
+    }
     setScreen('payment');
   };
 
