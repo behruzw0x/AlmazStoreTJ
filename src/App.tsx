@@ -468,6 +468,7 @@ function App() {
   const [error, setError] = useState('');
   const [authStatus, setAuthStatus] = useState<AuthStatus>('checking');
   const [lastOrder, setLastOrder] = useState<StoredOrder | null>(null);
+  const [payableTotal, setPayableTotal] = useState<number | null>(null);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
