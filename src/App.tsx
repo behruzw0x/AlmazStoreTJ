@@ -654,7 +654,8 @@ function App() {
   const total = useMemo(() => orderTotal(selectedItems), [selectedItems]);
   const hasSelection = selectedItems.length > 0;
   const currentCategoryProducts = storeProducts.filter((product) => product.category === category);
-  const totalLabel = `${money(total)} ${t('currency')}`;
+  const effectiveTotal = payableTotal ?? total;
+const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
 
   const showToast = (message: string): void => {
     setToast(message);
