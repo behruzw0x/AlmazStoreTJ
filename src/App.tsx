@@ -667,6 +667,7 @@ function App() {
 
   const switchStore = (): void => {
     setStore((current) => (current === 'freefire' ? 'telegram' : 'freefire'));
+    setPayableTotal(null);
     setPayment(null);
     setScreenshot(null);
     setError('');
