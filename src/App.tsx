@@ -861,6 +861,7 @@ function App() {
   const resetOrder = (): void => {
     setSelectionByStore((current) => ({ ...current, [store]: {} }));
     setUid('');
+    setPayableTotal(null);
     setPayment(null);
     setScreenshot(null);
     setError('');
