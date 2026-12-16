@@ -690,6 +690,22 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
   };
 
   const continueFromUid = async (): Promise<void> => {
+    try {
+  const qRes = await fetch(`${ASTJ_API}/api/quote-price`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ price: total }),
+  });
+  const qData = await qRes.json().catch(() => null);
+  if (qData?.ok && typeof qData.price === 'number') {
+    setPayableTotal(qData.price);
+  } else {
+    setPayableTotal(total);
+  }
+} catch {
+  setPayableTotal(total);
+}
+setScreen('payment');
     if (isTelegram) {
       const username = normalizeUsername(uid);
       if (!username) {
