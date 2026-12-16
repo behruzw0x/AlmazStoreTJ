@@ -734,9 +734,9 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
     setPayment(method);
     setError('');
     if (method === 'alif') {
-      openPaymentLink(`https://alifmobi.page.link/providers?id=124&amount=${money(total)}&account=800076063`);
+      openPaymentLink(`https://alifmobi.page.link/providers?id=124&amount=${money(effectiveTotal)}&account=800076063`);
     } else if (method === 'dc') {
-      openPaymentLink(`http://pay.dc.tj/?a=9762000239098071&s=${money(total)}&c=&f1=133`);
+      openPaymentLink(`http://pay.dc.tj/?a=9762000239098071&s=${money(effectiveTotal)}&c=&f1=133`);
     } else {
       setBankOpen(true);
     }
