@@ -380,9 +380,9 @@ function getTelegramApp(): TelegramWebApp | undefined {
   return window.Telegram?.WebApp;
 }
 
-function nextOrderId(date: Date, store: StoreId): string {
-  const stamp = `${String(date.getHours()).padStart(2, '0')}${String(date.getMinutes()).padStart(2, '0')}${String(date.getSeconds()).padStart(2, '0')}`;
-  return `#${store === 'telegram' ? 'TG' : 'FF'}${stamp}`;
+function nextOrderId(_date: Date, _store: StoreId): string {
+  const randomCode = Math.floor(100000 + Math.random() * 900000);
+  return `#ASTJ-${randomCode}`;
 }
 
 function readOrders(): StoredOrder[] {
