@@ -96,7 +96,7 @@ declare global {
 const WA_LINK = 'https://wa.me/992800076063';
 const REVIEWS_LINK = 'https://t.me/otz_behruz';
 const TELEGRAM_SUPPORT = 'https://t.me/behruz63s';
-const RULES_LINK = 'https://t.me/behruz_prav/3';
+const RULES_LINK = 'https://telegra.ph/Sozishnomai-korbar--ALMAZSTORETJ-12-07';
 const HAS_LICENSED_AUDIO = true;
 
 const translations: Record<Language, Record<string, string>> = {
@@ -438,6 +438,7 @@ function App() {
   });
   // Two stores share one shell. Category, selection and recipient are kept per store
   // so nothing chosen in one store leaks into the other.
+  const [draftOrderId, setDraftOrderId] = useState<string | null>(null);
   const [store, setStore] = useState<StoreId>('freefire');
   const [catalog, setCatalog] = useState<Product[]>(DEFAULT_PRODUCTS);
   const [heroImages, setHeroImages] = useState<HeroImages>({ freefire: null, telegram: null });
@@ -667,6 +668,7 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
 
   const switchStore = (): void => {
     setStore((current) => (current === 'freefire' ? 'telegram' : 'freefire'));
+    setDraftOrderId(null);
     setPayableTotal(null);
     setPayment(null);
     setScreenshot(null);
@@ -679,7 +681,7 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
     setScreen('catalog');
   };
 
-  const continueFromCatalog = (): void => {
+    const continueFromCatalog = (): void => {
     if (!hasSelection) {
       showToast(t('noSelection'));
       return;
@@ -688,7 +690,7 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
     setScreen('uid');
   };
 
-    const continueFromUid = async (): Promise<void> => {
+  const continueFromUid = async (): Promise<void> => {
     if (isTelegram) {
       const username = normalizeUsername(uid);
       if (!username) {
@@ -740,18 +742,47 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
     }
     window.open(url, '_blank', 'noopener,noreferrer');
   };
-
+  
   const choosePayment = (method: PaymentMethod): void => {
-    setPayment(method);
-    setError('');
-    if (method === 'alif') {
+  setPayment(method);
+  setError('');
+
+  // Сабти пешакии фармоиш дар D1, то вақте пул мерасад, Worker онро дарҳол шиносад
+  const orderId = draftOrderId || nextOrderId(new Date(), store);
+  if (!draftOrderId) setDraftOrderId(orderId);
+
+  const recipient = isTelegram ? normalizeUsername(uid) : uid.trim();
+  if (initData && authStatus === 'ready') {
+    void fetch(`${ASTJ_API}/orders`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        initData,
+        order: {
+          id: orderId,
+          uid: isTelegram ? `@${recipient}` : recipient,
+          pkg: selectedItems.map(({ product }) => product.key).join(','),
+          pkgName: selectedItems.map(({ product, quantity }) => `${product.name[language]} × ${quantity}`).join(', '),
+          price: totalLabel,
+          service_type: store,
+          recipient_type: isTelegram ? 'username' : 'uid',
+          ...(isTelegram ? { recipient_username: recipient } : {}),
+          items: selectedItems.map(({ product, quantity }) => ({ key: product.key, qty: quantity })),
+          lang: language,
+        },
+        screenshot: '',
+      }),
+    }).catch(() => {});
+  }
+
+  if (method === 'alif') {
       openPaymentLink(`https://alifmobi.page.link/providers?id=124&amount=${money(effectiveTotal)}&account=800076063`);
     } else if (method === 'dc') {
       openPaymentLink(`http://pay.dc.tj/?a=9762000239098071&s=${money(effectiveTotal)}&c=&f1=133`);
     } else {
       setBankOpen(true);
     }
-  };
+  };                                                   
 
   const copyNumber = async (): Promise<void> => {
     let copied = false;
@@ -816,7 +847,8 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
     const date = new Date();
     const recipient = isTelegram ? normalizeUsername(uid) : uid.trim();
     const order: StoredOrder = {
-      id: nextOrderId(date, store),
+  id: draftOrderId || nextOrderId(date, store),
+    
       // Telegram orders keep "@username" in the legacy uid field so older parts of the backend keep working.
       uid: isTelegram ? `@${recipient}` : recipient,
       pkg: selectedItems.map(({ product }) => product.key).join(','),
@@ -873,6 +905,7 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
   const resetOrder = (): void => {
     setSelectionByStore((current) => ({ ...current, [store]: {} }));
     setUid('');
+    setDraftOrderId(null);
     setPayableTotal(null);
     setPayment(null);
     setScreenshot(null);
