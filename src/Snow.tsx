@@ -63,6 +63,8 @@ export default function Snow() {
     };
 
     const draw = (now: number): void => {
+      // Ҳангоми сплаш барфро намекашем, то аниматсия равон бошад.
+      if (document.querySelector('.splash')) { last = now; frame = requestAnimationFrame(draw); return; }
       const delta = Math.min((now - last) / 1000, 0.05);
       last = now;
       const time = now / 1000;

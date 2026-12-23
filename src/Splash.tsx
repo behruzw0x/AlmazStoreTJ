@@ -3,14 +3,14 @@ import '@fontsource/unbounded/latin-800.css';
 import './splash.css';
 
 const LOGO = `${import.meta.env.BASE_URL}splash-logo.webp`;
-const DURATION = 1500;
+const DURATION = 3000;
 
 // Порчаҳои ях, ки аз чор тараф ба марказ ҷамъ мешаванд.
-const SHARDS = Array.from({ length: 16 }, (_, i) => ({
-  angle: i * 22.5 + (i % 2) * 9,
+const SHARDS = Array.from({ length: 10 }, (_, i) => ({
+  angle: i * 36 + (i % 2) * 12,
   distance: 170 + (i % 4) * 38,
   size: 7 + (i % 3) * 5,
-  delay: (i % 5) * 28,
+  delay: (i % 5) * 60,
 }));
 
 export default function Splash() {
@@ -19,7 +19,7 @@ export default function Splash() {
 
   // Агар расм дер бор шавад, муштариро интизор намемонем.
   useEffect(() => {
-    const fallback = window.setTimeout(() => setReady(true), 700);
+    const fallback = window.setTimeout(() => setReady(true), 1200);
     return () => window.clearTimeout(fallback);
   }, []);
 
@@ -29,6 +29,12 @@ export default function Splash() {
     return () => window.clearTimeout(timer);
   }, [ready]);
 
+  // Интизор мешавем, ки расм омода шавад ва экран як бор кашида шавад, баъд оғоз мекунем.
+  const start = (event: React.SyntheticEvent<HTMLImageElement>) => {
+    const play = () => requestAnimationFrame(() => requestAnimationFrame(() => setReady(true)));
+    event.currentTarget.decode().then(play, play);
+  };
+
   if (done) return null;
 
   return (
@@ -36,18 +42,16 @@ export default function Splash() {
       <div className="splash-stage">
         <div className="splash-glow" />
         <div className="splash-ring" />
-        <div className="splash-ring splash-ring-two" />
         {SHARDS.map((s, i) => (
           <i key={i} className="splash-shard" style={{ '--angle': `${s.angle}deg`, '--distance': `${s.distance}px`, width: s.size, height: s.size * 1.8, animationDelay: `${s.delay}ms` } as React.CSSProperties} />
         ))}
         <div className="splash-logo">
-          <img src={LOGO} alt="" onLoad={() => setReady(true)} />
-          <span className="splash-shine" style={{ WebkitMaskImage: `url(${LOGO})`, maskImage: `url(${LOGO})` }} />
+          <img src={LOGO} alt="" onLoad={start} />
         </div>
       </div>
       <div className="splash-name">
         {Array.from('AlmazStoreTJ').map((letter, i) => (
-          <span key={i} className={i >= 10 ? 'splash-tj' : i >= 5 ? 'splash-store' : ''} style={{ animationDelay: `${520 + i * 34}ms` }}>{letter}</span>
+          <span key={i} className={i >= 10 ? 'splash-tj' : i >= 5 ? 'splash-store' : ''} style={{ animationDelay: `${1150 + i * 60}ms` }}>{letter}</span>
         ))}
       </div>
       <div className="splash-line" />
