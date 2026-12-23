@@ -47,6 +47,7 @@ export default function Splash() {
         ))}
         <div className="splash-logo">
           <img src={LOGO} alt="" onLoad={start} />
+          <span className="splash-shine" style={{ WebkitMaskImage: `url(${LOGO})`, maskImage: `url(${LOGO})` }} />
         </div>
       </div>
       <div className="splash-name">
