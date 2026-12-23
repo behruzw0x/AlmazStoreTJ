@@ -1,4 +1,5 @@
 import { ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
+import Snow from './Snow';
 import type { ReactNode } from 'react';
 import {
   ArrowLeft,
@@ -920,13 +921,6 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
     if (screen === 'screenshot') setScreen('payment');
   };
 
-  const snowflakes = Array.from({ length: 18 }, (_, index) => ({
-    left: `${(index * 17 + 5) % 100}%`,
-    delay: `${(index % 7) * 1.3}s`,
-    duration: `${12 + (index % 5) * 3}s`,
-    size: `${3 + (index % 4)}px`,
-  }));
-
   const heroImage = heroImages[store];
   const brandSub = t(isTelegram ? 'tgBrandSub' : 'brandSub');
 
@@ -934,7 +928,7 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
     <div className={`app-shell store-${store}`}>
       <div className="ambient ambient-one" />
       <div className="ambient ambient-two" />
-      {snowEnabled && <div className="snow-layer" aria-hidden="true">{snowflakes.map((flake, index) => <span key={index} style={{ left: flake.left, animationDelay: flake.delay, animationDuration: flake.duration, width: flake.size, height: flake.size }} />)}</div>}
+      {snowEnabled && <Snow />}
       <audio ref={audioRef} src={assetUrl('jingle-bells.mp3')} preload="auto" loop aria-hidden="true" />
       <header className="site-header">
         <button className="brand-lockup" type="button" onClick={() => { setOrdersOpen(false); setSettingsOpen(false); setScreen('catalog'); }} aria-label="AlmazStoreTJ home">

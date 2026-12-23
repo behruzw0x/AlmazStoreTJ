@@ -241,9 +241,7 @@ a { color: inherit; text-decoration: none; }
 @keyframes panel-in { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: translateX(0); } }
 .toast { position: fixed; right: 20px; bottom: 95px; z-index: 40; max-width: calc(100% - 40px); padding: 11px 15px; border: 1px solid rgba(79, 187, 255, .5); border-radius: 11px; background: rgba(11, 28, 51, .95); color: #dcf3ff; box-shadow: 0 15px 30px rgba(0, 0, 0, .28); font-size: 12px; animation: toast-in .25s ease both; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-.snow-layer { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
-.snow-layer span { position: absolute; top: -10px; border-radius: 50%; background: rgba(215, 242, 255, .65); box-shadow: 0 0 8px rgba(146, 221, 255, .5); animation-name: snowfall; animation-timing-function: linear; animation-iteration-count: infinite; }
-@keyframes snowfall { from { transform: translate3d(0, -15px, 0); } to { transform: translate3d(70px, 110vh, 0); } }
+.snow-layer { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
 
 @media (max-width: 800px) {
   .site-header, .main-content { width: min(100% - 28px, 640px); }
