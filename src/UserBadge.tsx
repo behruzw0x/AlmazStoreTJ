@@ -1,0 +1,36 @@
+import { useState } from 'react';
+
+type TelegramUser = { id?: number; first_name?: string; last_name?: string; photo_url?: string };
+
+// Маълумоти профили корбар аз Telegram (танҳо барои намоиш).
+function readUser(): TelegramUser | undefined {
+  const app = window.Telegram?.WebApp as { initDataUnsafe?: { user?: TelegramUser } } | undefined;
+  return app?.initDataUnsafe?.user;
+}
+
+export default function UserBadge({ onClick }: { onClick: () => void }) {
+  const [user] = useState(readUser);
+  const [photoFailed, setPhotoFailed] = useState(false);
+  const name = [user?.first_name, user?.last_name].filter(Boolean).join(' ') || 'AlmazStoreTJ';
+  const initial = Array.from(name.trim())[0] ?? 'A';
+
+  return (
+    <button className="brand-lockup user-badge" type="button" onClick={onClick}>
+      <span className="user-avatar">
+        {user?.photo_url && !photoFailed
+          ? <img src={user.photo_url} alt="" referrerPolicy="no-referrer" onError={() => setPhotoFailed(true)} />
+          : <span className="user-initial">{initial}</span>}
+        <svg className="santa-hat" viewBox="0 0 40 32" aria-hidden="true">
+          <path d="M5 24C7 11 16 3 25 5c6 1 9 7 10 14l-5-2c0 3 0 5 1 7z" fill="#e3242b" />
+          <path d="M25 5c6 1 9 7 10 14l-5-2c-1-5-3-9-5-12z" fill="#b5121b" />
+          <rect x="2" y="22" width="32" height="8" rx="4" fill="#fff" />
+          <circle cx="35" cy="20" r="4.5" fill="#fff" />
+        </svg>
+      </span>
+      <span className="user-text">
+        <strong>{name}</strong>
+        {user?.id ? <small>ID: {user.id}</small> : null}
+      </span>
+    </button>
+  );
+}

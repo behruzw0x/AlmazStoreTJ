@@ -1,5 +1,6 @@
 import { ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
 import Snow from './Snow';
+import UserBadge from './UserBadge';
 import type { ReactNode } from 'react';
 import {
   ArrowLeft,
@@ -931,10 +932,7 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
       {snowEnabled && <Snow />}
       <audio ref={audioRef} src={assetUrl('jingle-bells.mp3')} preload="auto" loop aria-hidden="true" />
       <header className="site-header">
-        <button className="brand-lockup" type="button" onClick={() => { setOrdersOpen(false); setSettingsOpen(false); setScreen('catalog'); }} aria-label="AlmazStoreTJ home">
-          <span className="brand-mark">{isTelegram ? <Send size={21} strokeWidth={2.5} /> : <Gem size={22} strokeWidth={2.5} />}</span>
-          <span><strong>AlmazStoreTJ</strong><small>{brandSub}</small></span>
-        </button>
+        <UserBadge onClick={() => { setOrdersOpen(false); setSettingsOpen(false); setScreen('catalog'); }} />
         <div className="header-actions">
           <span className={`auth-status ${authStatus}`}><span className="status-dot" />{authStatus === 'ready' ? t('connected') : t('openInTelegram')}</span>
           <select className="language-select" value={language} onChange={(event) => setLanguage(event.target.value as Language)} aria-label={t('language')}>
