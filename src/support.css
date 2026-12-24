@@ -1,0 +1,40 @@
+.support-panel { display: flex; flex-direction: column; background: radial-gradient(circle at 90% 0, #15376b, #0a1427 45%) !important; }
+.support-panel h3 { margin: 18px 0 10px; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #8395b3; }
+.support-muted { color: #7f91ae; font-size: 13px; text-align: center; margin: 18px 0; }
+.support-order { margin-bottom: 10px; padding: 14px; border: 1px solid #2b4570; border-radius: 17px; background: linear-gradient(145deg, #152f5a, #0f1c36 70%); animation: support-in .4s ease both; }
+.support-order > div { display: flex; justify-content: space-between; gap: 8px; }
+.support-order p { margin: 6px 0 11px; color: #a9bbd8; font-size: 13px; }
+.support-order button, .support-cta { width: 100%; display: flex; align-items: center; justify-content: center; gap: 7px; padding: 11px; border: 0; border-radius: 12px; color: #fff; font-weight: 700; cursor: pointer; background: linear-gradient(100deg, #35c4ff, #3b76ff 60%, #8a63ff); }
+.support-cta { margin-top: 14px; padding: 14px; }
+.support-status { font-size: 11px; color: #ffc45c; }
+.support-status.completed { color: #5fe0aa; }
+.support-status.rejected { color: #ff7b7b; }
+.support-status.processing { color: #5cc8ff; }
+.support-faq { margin-bottom: 8px; border: 1px solid #1f3356; border-radius: 14px; background: #0c172c; }
+.support-faq button { width: 100%; display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 13px; border: 0; background: none; color: #eaf5ff; text-align: left; cursor: pointer; }
+.support-faq svg { flex: none; transition: transform .25s; }
+.support-faq.open svg { transform: rotate(180deg); }
+.support-faq p { margin: 0; padding: 0 13px 13px; color: #9fb2d1; font-size: 13px; line-height: 1.55; animation: support-in .25s ease both; }
+.support-back { display: flex; align-items: center; gap: 4px; border: 0; background: none; color: #eaf5ff; font-size: 17px; font-weight: 700; cursor: pointer; padding: 0; }
+.support-chat { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.support-pin { padding: 11px 13px; border-left: 3px solid #4cc4ff; border-radius: 9px; background: #10213f; font-size: 12px; }
+.support-pin ol { display: flex; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+.support-pin li { flex: 1; padding-top: 7px; border-top: 3px solid #27406a; color: #6f84a8; font-size: 10px; }
+.support-pin li.done { border-color: #3fdb9b; color: #bff0da; }
+.support-pin li.now { border-color: #4cc4ff; color: #cdeeff; }
+.support-messages { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 14px 0; }
+.support-msg { align-self: flex-start; max-width: 82%; display: flex; flex-direction: column; gap: 3px; padding: 10px 13px; border-radius: 16px 16px 16px 4px; background: #152440; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; animation: support-in .25s ease both; }
+.support-msg.user { align-self: flex-end; border-radius: 16px 16px 4px 16px; background: linear-gradient(120deg, #2a7fe8, #5a5fe0); }
+.support-msg em { font-size: 11px; font-style: normal; opacity: .75; }
+.support-msg small { align-self: flex-end; font-size: 10px; opacity: .65; }
+.support-input { display: flex; align-items: flex-end; gap: 8px; padding: 7px; border: 1px solid #27406a; border-radius: 18px; background: #0b1730; }
+.support-input label, .support-input button { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border: 0; border-radius: 12px; background: #172b4e; color: #8fd6ff; cursor: pointer; }
+.support-input button { background: linear-gradient(120deg, #35c4ff, #3b76ff); color: #fff; }
+.support-input button:disabled { opacity: .4; }
+.support-input textarea { flex: 1; min-width: 0; min-height: 38px; max-height: 90px; padding: 9px 2px; border: 0; outline: 0; resize: none; background: none; color: #eaf5ff; font: inherit; font-size: 16px; }
+.support-preview { position: relative; width: 74px; margin-bottom: 8px; }
+.support-preview img { width: 74px; height: 74px; object-fit: cover; border-radius: 12px; }
+.support-preview button { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; display: grid; place-items: center; border: 0; border-radius: 50%; background: #e3424b; color: #fff; }
+.support-error { color: #ff8b8b; font-size: 12px; margin: 0 0 6px; }
+.nav-dot { position: absolute; top: 5px; right: 30%; width: 8px; height: 8px; border-radius: 50%; background: #ff5563; box-shadow: 0 0 8px #ff5563; }
+@keyframes support-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }

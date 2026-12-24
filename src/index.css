@@ -453,3 +453,4 @@ label.primary-button, label.ghost-button { cursor: pointer; }
   .side-panel:not(.admin-panel) { padding-bottom: 110px; }
   .side-panel:not(.admin-panel) .panel-header .icon-button { display: none; }
 }
+.settings-support { display: flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }

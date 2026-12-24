@@ -1,5 +1,6 @@
 import { ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
 import Snow from './Snow';
+import SupportPanel, { useUnreadSupport } from './Support';
 import UserBadge from './UserBadge';
 import type { ReactNode } from 'react';
 import {
@@ -95,9 +96,7 @@ declare global {
   }
 }
 
-const WA_LINK = 'https://wa.me/992800076063';
 const REVIEWS_LINK = 'https://t.me/otz_behruz';
-const TELEGRAM_SUPPORT = 'https://t.me/behruz63s';
 const RULES_LINK = 'https://telegra.ph/Sozishnomai-korbar--ALMAZSTORETJ-12-07';
 const HAS_LICENSED_AUDIO = true;
 
@@ -478,6 +477,13 @@ function App() {
   const t = (key: string): string => translations[language][key] ?? key;
   const tgApp = getTelegramApp();
   const initData = tgApp?.initData?.trim() ?? '';
+  // Тугмаи «Дастгирӣ»-и бот аппро бо startapp=support мекушояд
+  const [supportOpen, setSupportOpen] = useState(() => {
+    const unsafe = (tgApp as { initDataUnsafe?: { start_param?: string } } | undefined)?.initDataUnsafe;
+    return (unsafe?.start_param || new URLSearchParams(window.location.search).get('tgWebAppStartParam')) === 'support';
+  });
+  const supportUnread = useUnreadSupport(ASTJ_API, initData, supportOpen);
+  const openSupport = () => { setOrdersOpen(false); setSettingsOpen(false); setSupportOpen(true); };
   const isTelegram = store === 'telegram';
   const category = categoryByStore[store];
   const selection = selectionByStore[store];
@@ -925,7 +931,7 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
   const heroImage = heroImages[store];
   const brandSub = t(isTelegram ? 'tgBrandSub' : 'brandSub');
 
-  const navIndex = settingsOpen ? 3 : ordersOpen ? 1 : screen === 'catalog' ? 0 : -1;
+  const navIndex = supportOpen ? 2 : settingsOpen ? 3 : ordersOpen ? 1 : screen === 'catalog' ? 0 : -1;
 
   return (
     <div className={`app-shell store-${store}`}>
@@ -934,7 +940,7 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
       {snowEnabled && <Snow />}
       <audio ref={audioRef} src={assetUrl('jingle-bells.mp3')} preload="auto" loop aria-hidden="true" />
       <header className="site-header">
-        <UserBadge onClick={() => { setOrdersOpen(false); setSettingsOpen(false); setScreen('catalog'); }} />
+        <UserBadge onClick={() => { setOrdersOpen(false); setSettingsOpen(false); setSupportOpen(false); setScreen('catalog'); }} />
         <div className="header-actions">
           <span className={`auth-status ${authStatus}`}><span className="status-dot" />{authStatus === 'ready' ? t('connected') : t('openInTelegram')}</span>
           <select className="language-select" value={language} onChange={(event) => setLanguage(event.target.value as Language)} aria-label={t('language')}>
@@ -978,7 +984,7 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
             {category === 'premium' && <div className="level-note premium-note"><Info size={16} /><span>{t('premiumNote')}</span></div>}
             <div className="product-grid">{currentCategoryProducts.map((product) => <ProductCard key={product.key} product={product} language={language} t={t} quantity={selection[product.key] ?? 0} onSelect={setSelectionForProduct} />)}</div>
           </section>
-          <section className="trust-strip"><div><ShieldCheck size={20} /><span><strong>{t('connected')}</strong><small>{brandSub}</small></span></div><div><WalletCards size={20} /><span><strong>{t('payAlif')}</strong><small>{t('payDC')}</small></span></div><div><Headphones size={20} /><span><strong>{t('support')}</strong><small>@behruz63s</small></span></div></section>
+          <section className="trust-strip"><div><ShieldCheck size={20} /><span><strong>{t('connected')}</strong><small>{brandSub}</small></span></div><div><WalletCards size={20} /><span><strong>{t('payAlif')}</strong><small>{t('payDC')}</small></span></div><div role="button" tabIndex={0} onClick={openSupport}><Headphones size={20} /><span><strong>{t('support')}</strong><small>{t('openSupport')}</small></span></div></section>
         </>}
 
         {screen !== 'catalog' && screen !== 'confirmation' && <OrderScreen screen={screen} store={store} recents={recents[store]} submitting={submitting} t={t} language={language} selectedItems={selectedItems} totalLabel={totalLabel} uid={uid} uidError={uidError} uidChecking={uidChecking} uidNickname={uidNickname} uidCheckError={uidCheckError} uidVerifiedFor={uidVerifiedFor} payment={payment} screenshot={screenshot} imageProcessing={imageProcessing} error={error} setUid={setUid} onBack={stepBack} onUidContinue={continueFromUid} onPaymentSelect={choosePayment} onPaymentContinue={continueFromPayment} onFile={handleFile} onRemoveScreenshot={() => { setScreenshot(null); if (fileInputRef.current) fileInputRef.current.value = ''; }} onSubmit={submitOrder} fileInputRef={fileInputRef} />}
@@ -988,16 +994,17 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
 
       <nav className="bottom-nav" aria-label="Primary navigation">
         <span className="nav-pill" aria-hidden="true" style={{ transform: `translateX(calc(${Math.max(navIndex, 0)} * (100% + 4px)))`, opacity: navIndex < 0 ? 0 : 1 }} />
-        <button type="button" className={navIndex === 0 ? 'active' : ''} onClick={() => { if (ordersOpen || settingsOpen) { setOrdersOpen(false); setSettingsOpen(false); } else { setScreen('catalog'); } }}>{isTelegram ? <Send size={19} /> : <Gem size={19} />}<span>{isTelegram ? t('storeTelegram') : t('diamonds')}</span></button>
-        <button type="button" className={navIndex === 1 ? 'active' : ''} onClick={() => { setSettingsOpen(false); setOrdersOpen(true); }}><Package size={19} /><span>{t('orders')}</span></button>
-        <button type="button" onClick={() => window.open(TELEGRAM_SUPPORT, '_blank', 'noopener,noreferrer')}><MessageCircle size={19} /><span>{t('support')}</span></button>
-        <button type="button" className={navIndex === 3 ? 'active' : ''} onClick={() => { setOrdersOpen(false); setSettingsOpen(true); }}><Settings size={19} /><span>{t('settings')}</span></button>
+        <button type="button" className={navIndex === 0 ? 'active' : ''} onClick={() => { if (ordersOpen || settingsOpen || supportOpen) { setOrdersOpen(false); setSettingsOpen(false); setSupportOpen(false); } else { setScreen('catalog'); } }}>{isTelegram ? <Send size={19} /> : <Gem size={19} />}<span>{isTelegram ? t('storeTelegram') : t('diamonds')}</span></button>
+        <button type="button" className={navIndex === 1 ? 'active' : ''} onClick={() => { setSettingsOpen(false); setSupportOpen(false); setOrdersOpen(true); }}><Package size={19} /><span>{t('orders')}</span></button>
+        <button type="button" className={navIndex === 2 ? 'active' : ''} onClick={openSupport}><MessageCircle size={19} />{supportUnread && <i className="nav-dot" />}<span>{t('support')}</span></button>
+        <button type="button" className={navIndex === 3 ? 'active' : ''} onClick={() => { setOrdersOpen(false); setSupportOpen(false); setSettingsOpen(true); }}><Settings size={19} /><span>{t('settings')}</span></button>
       </nav>
 
       {hasSelection && screen === 'catalog' && <div className="checkout-dock"><div><small>{t('orderSummary')}</small><strong>{selectedItems.length} · {totalLabel}</strong></div><button className="primary-button compact" type="button" onClick={continueFromCatalog}>{t('continue')} <ArrowRight size={16} /></button></div>}
 
       {ordersOpen && <OrdersPanel orders={orders} initData={initData} t={t} onClose={() => setOrdersOpen(false)} />}
-      {settingsOpen && <SettingsPanel language={language} t={t} snowEnabled={snowEnabled} musicEnabled={musicEnabled} openFaq={openFaq} setLanguage={setLanguage} setSnowEnabled={setSnowEnabled} setMusicEnabled={setMusicEnabled} setOpenFaq={setOpenFaq} onClose={() => setSettingsOpen(false)} />}
+      {supportOpen && <SupportPanel api={ASTJ_API} initData={initData} language={language} onClose={() => setSupportOpen(false)} />}
+      {settingsOpen && <SettingsPanel onSupport={openSupport} language={language} t={t} snowEnabled={snowEnabled} musicEnabled={musicEnabled} openFaq={openFaq} setLanguage={setLanguage} setSnowEnabled={setSnowEnabled} setMusicEnabled={setMusicEnabled} setOpenFaq={setOpenFaq} onClose={() => setSettingsOpen(false)} />}
       {bankOpen && <BankModal t={t} totalLabel={totalLabel} onCopy={copyNumber} onClose={() => setBankOpen(false)} />}
       {adminOpen && isAdmin && <AdminPanel t={t} language={language} initData={initData} catalog={catalog} heroImages={heroImages} onCatalog={applyCatalog} onClose={() => setAdminOpen(false)} />}
       {toast && <div className="toast" role="status">{toast}</div>}
@@ -1153,10 +1160,10 @@ function OrdersPanel({ orders, initData, t, onClose }: OrdersPanelProps) {
   );
                          }
               
-type SettingsPanelProps = { language: Language; t: (key: string) => string; snowEnabled: boolean; musicEnabled: boolean; openFaq: number | null; setLanguage: (language: Language) => void; setSnowEnabled: (enabled: boolean) => void; setMusicEnabled: (enabled: boolean) => void; setOpenFaq: (index: number | null) => void; onClose: () => void };
-function SettingsPanel({ language, t, snowEnabled, musicEnabled, openFaq, setLanguage, setSnowEnabled, setMusicEnabled, setOpenFaq, onClose }: SettingsPanelProps) {
+type SettingsPanelProps = { language: Language; t: (key: string) => string; snowEnabled: boolean; musicEnabled: boolean; openFaq: number | null; setLanguage: (language: Language) => void; setSnowEnabled: (enabled: boolean) => void; setMusicEnabled: (enabled: boolean) => void; setOpenFaq: (index: number | null) => void; onClose: () => void; onSupport: () => void };
+function SettingsPanel({ onSupport, language, t, snowEnabled, musicEnabled, openFaq, setLanguage, setSnowEnabled, setMusicEnabled, setOpenFaq, onClose }: SettingsPanelProps) {
   const faqs = [{ q: t('faq1'), a: t('faq1a') }, { q: t('faq2'), a: t('faq2a') }, { q: t('faq3'), a: t('faq3a') }];
-  return <div className="overlay"><button className="overlay-backdrop" type="button" onClick={onClose} aria-label={t('close')} /><aside className="side-panel settings-panel"><div className="panel-header"><div><p className="eyebrow"><Settings size={14} /> {t('settings')}</p><h2>{t('settings')}</h2></div><button className="icon-button" type="button" onClick={onClose} aria-label={t('close')}><X size={18} /></button></div><div className="settings-content"><section className="settings-section"><h3><Languages size={16} /> {t('language')}</h3><div className="language-options">{(['tj', 'ru', 'en'] as Language[]).map((item) => <button className={language === item ? 'active' : ''} type="button" key={item} onClick={() => setLanguage(item)}>{item === 'tj' ? 'Тоҷикӣ' : item === 'ru' ? 'Русский' : 'English'}{language === item && <Check size={15} />}</button>)}</div></section><section className="settings-section"><h3><Sparkles size={16} /> {t('effects')}</h3><SettingToggle icon={<Snowflake size={18} />} label={t('snow')} hint={t('snowHint')} value={snowEnabled} onChange={() => setSnowEnabled(!snowEnabled)} /><SettingToggle icon={<Music2 size={18} />} label={t('music')} hint={HAS_LICENSED_AUDIO ? t('musicHint') : t('musicReady')} value={musicEnabled} onChange={() => setMusicEnabled(!musicEnabled)} /></section><section className="settings-section"><h3><CircleHelp size={16} /> {t('faq')}</h3>{faqs.map((faq, index) => <div className={`faq-row ${openFaq === index ? 'open' : ''}`} key={faq.q}><button type="button" onClick={() => setOpenFaq(openFaq === index ? null : index)}><span>{faq.q}</span><ChevronDown size={16} /></button>{openFaq === index && <p>{faq.a}</p>}</div>)}</section><section className="settings-links"><a href={TELEGRAM_SUPPORT} target="_blank" rel="noreferrer"><Headphones size={16} /> {t('openSupport')}</a><a href={WA_LINK} target="_blank" rel="noreferrer"><MessageCircle size={16} /> {t('whatsapp')}</a><a href={REVIEWS_LINK} target="_blank" rel="noreferrer"><MessageCircle size={16} /> {t('reviews')}</a><a href={RULES_LINK} target="_blank" rel="noreferrer"><ShieldCheck size={16} /> {t('productDetails')}</a></section></div></aside></div>;
+  return <div className="overlay"><button className="overlay-backdrop" type="button" onClick={onClose} aria-label={t('close')} /><aside className="side-panel settings-panel"><div className="panel-header"><div><p className="eyebrow"><Settings size={14} /> {t('settings')}</p><h2>{t('settings')}</h2></div><button className="icon-button" type="button" onClick={onClose} aria-label={t('close')}><X size={18} /></button></div><div className="settings-content"><section className="settings-section"><h3><Languages size={16} /> {t('language')}</h3><div className="language-options">{(['tj', 'ru', 'en'] as Language[]).map((item) => <button className={language === item ? 'active' : ''} type="button" key={item} onClick={() => setLanguage(item)}>{item === 'tj' ? 'Тоҷикӣ' : item === 'ru' ? 'Русский' : 'English'}{language === item && <Check size={15} />}</button>)}</div></section><section className="settings-section"><h3><Sparkles size={16} /> {t('effects')}</h3><SettingToggle icon={<Snowflake size={18} />} label={t('snow')} hint={t('snowHint')} value={snowEnabled} onChange={() => setSnowEnabled(!snowEnabled)} /><SettingToggle icon={<Music2 size={18} />} label={t('music')} hint={HAS_LICENSED_AUDIO ? t('musicHint') : t('musicReady')} value={musicEnabled} onChange={() => setMusicEnabled(!musicEnabled)} /></section><section className="settings-section"><h3><CircleHelp size={16} /> {t('faq')}</h3>{faqs.map((faq, index) => <div className={`faq-row ${openFaq === index ? 'open' : ''}`} key={faq.q}><button type="button" onClick={() => setOpenFaq(openFaq === index ? null : index)}><span>{faq.q}</span><ChevronDown size={16} /></button>{openFaq === index && <p>{faq.a}</p>}</div>)}</section><section className="settings-links"><button className="settings-support" type="button" onClick={onSupport}><Headphones size={16} /> {t('support')}</button><a href={REVIEWS_LINK} target="_blank" rel="noreferrer"><MessageCircle size={16} /> {t('reviews')}</a><a href={RULES_LINK} target="_blank" rel="noreferrer"><ShieldCheck size={16} /> {t('productDetails')}</a></section></div></aside></div>;
 }
 
 type SettingToggleProps = { icon: ReactNode; label: string; hint: string; value: boolean; onChange: () => void };
