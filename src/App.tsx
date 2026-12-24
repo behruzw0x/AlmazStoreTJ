@@ -948,7 +948,7 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
       {snowEnabled && <Snow />}
       <audio ref={audioRef} src={assetUrl('jingle-bells.mp3')} preload="auto" loop aria-hidden="true" />
       <header className="site-header">
-        <UserBadge onClick={() => { setOrdersOpen(false); setSettingsOpen(false); setSupportOpen(false); setScreen('catalog'); }} />
+        <UserBadge onClick={() => { setOrdersOpen(false); setSettingsOpen(false); setSupportOpen(false); if (screen === 'confirmation') resetOrder(); else setScreen('catalog'); }} />
         <div className="header-actions">
           <span className={`auth-status ${authStatus}`}><span className="status-dot" />{authStatus === 'ready' ? t('connected') : t('openInTelegram')}</span>
           <select className="language-select" value={language} onChange={(event) => setLanguage(event.target.value as Language)} aria-label={t('language')}>
@@ -997,12 +997,12 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
 
         {screen !== 'catalog' && screen !== 'confirmation' && <OrderScreen screen={screen} store={store} recents={recents[store]} submitting={submitting} t={t} language={language} selectedItems={selectedItems} totalLabel={totalLabel} uid={uid} uidError={uidError} uidChecking={uidChecking} uidNickname={uidNickname} uidCheckError={uidCheckError} uidVerifiedFor={uidVerifiedFor} payment={payment} screenshot={screenshot} imageProcessing={imageProcessing} error={error} setUid={setUid} onBack={stepBack} onUidContinue={continueFromUid} onPaymentSelect={choosePayment} onPaymentContinue={continueFromPayment} onFile={handleFile} onRemoveScreenshot={() => { setScreenshot(null); if (fileInputRef.current) fileInputRef.current.value = ''; }} onSubmit={submitOrder} fileInputRef={fileInputRef} />}
 
-        {screen === 'confirmation' && lastOrder && <ConfirmationScreen order={lastOrder} t={t} onDone={resetOrder} detailsLabel={language === 'ru' ? 'Подробности заказа' : language === 'en' ? 'Full order details' : 'Маълумоти пурраи фармоиш'} onDetails={() => { setFocusOrder(lastOrder.id); setOrdersOpen(true); }} />}
+        {screen === 'confirmation' && lastOrder && <ConfirmationScreen order={lastOrder} t={t} detailsLabel={language === 'ru' ? 'Подробности заказа' : language === 'en' ? 'Full order details' : 'Маълумоти пурраи фармоиш'} onDetails={() => { resetOrder(); setFocusOrder(lastOrder.id); setOrdersOpen(true); }} />}
       </main>
 
       <nav className="bottom-nav" aria-label="Primary navigation">
         <span className="nav-pill" aria-hidden="true" style={{ transform: `translateX(calc(${Math.max(navIndex, 0)} * (100% + 4px)))`, opacity: navIndex < 0 ? 0 : 1 }} />
-        <button type="button" className={navIndex === 0 ? 'active' : ''} onClick={() => { if (ordersOpen || settingsOpen || supportOpen) { setOrdersOpen(false); setSettingsOpen(false); setSupportOpen(false); } else { setScreen('catalog'); } }}>{isTelegram ? <Send size={19} /> : <Gem size={19} />}<span>{isTelegram ? t('storeTelegram') : t('diamonds')}</span></button>
+        <button type="button" className={navIndex === 0 ? 'active' : ''} onClick={() => { if (ordersOpen || settingsOpen || supportOpen) { setOrdersOpen(false); setSettingsOpen(false); setSupportOpen(false); } else if (screen === 'confirmation') { resetOrder(); } else { setScreen('catalog'); } }}>{isTelegram ? <Send size={19} /> : <Gem size={19} />}<span>{isTelegram ? t('storeTelegram') : t('diamonds')}</span></button>
         <button type="button" className={navIndex === 1 ? 'active' : ''} onClick={() => { setSettingsOpen(false); setSupportOpen(false); setFocusOrder(null); setOrdersOpen(true); }}><Package size={19} /><span>{t('orders')}</span></button>
         <button type="button" className={navIndex === 2 ? 'active' : ''} onClick={openSupport}><MessageCircle size={19} />{supportUnread && <i className="nav-dot" />}<span>{t('support')}</span></button>
         <button type="button" className={navIndex === 3 ? 'active' : ''} onClick={() => { setOrdersOpen(false); setSupportOpen(false); setSettingsOpen(true); }}><Settings size={19} /><span>{t('settings')}</span></button>
@@ -1086,8 +1086,8 @@ function PaymentOption({ method, selected, icon, label, onClick }: PaymentOption
 }
 
 type ConfirmationProps = { order: StoredOrder; t: (key: string) => string; onDone: () => void };
-function ConfirmationScreen({ order, t, onDone, onDetails, detailsLabel }: ConfirmationProps & { onDetails: () => void; detailsLabel: string }) {
-  return <section className="confirmation"><div className="confirmation-mark"><Check size={38} /></div><h1>{t('orderSent')}</h1><div className="confirmation-card"><div><span>{t('orderId')}</span><strong>{order.id}</strong></div><div><span>{t(order.store === 'telegram' ? 'tgRecipient' : 'playerId')}</span><strong>{order.uid}</strong></div><div><span>{t('total')}</span><strong>{order.price}</strong></div></div><button className="confirmation-details" type="button" onClick={onDetails}>{detailsLabel}</button><button className="primary-button" type="button" onClick={onDone}>{t('done')} <ArrowRight size={17} /></button></section>;
+function ConfirmationScreen({ order, t, onDetails, detailsLabel }: Omit<ConfirmationProps, 'onDone'> & { onDetails: () => void; detailsLabel: string }) {
+  return <section className="confirmation"><div className="confirmation-mark"><Check size={38} /></div><h1>{t('orderSent')}</h1><div className="confirmation-card"><div><span>{t('orderId')}</span><strong>{order.id}</strong></div><div><span>{t(order.store === 'telegram' ? 'tgRecipient' : 'playerId')}</span><strong>{order.uid}</strong></div><div><span>{t('total')}</span><strong>{order.price}</strong></div></div><button className="primary-button confirmation-details" type="button" onClick={onDetails}>{detailsLabel} <ArrowRight size={17} /></button></section>;
 }
 
 type SettingsPanelProps = { language: Language; t: (key: string) => string; snowEnabled: boolean; musicEnabled: boolean; openFaq: number | null; setLanguage: (language: Language) => void; setSnowEnabled: (enabled: boolean) => void; setMusicEnabled: (enabled: boolean) => void; setOpenFaq: (index: number | null) => void; onClose: () => void; onSupport: () => void };

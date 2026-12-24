@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, ChevronLeft, Clock3, Copy, Download, Package, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Clock3, Copy, Download, Package, X } from 'lucide-react';
 import { formatDateTime } from './time';
 import './orders.css';
 
@@ -11,17 +11,17 @@ const TEXT = {
     title: { pending: 'Фармоиш фиристода шуд', processing: 'Фармоиш иҷро мешавад', completed: 'Фармоиш иҷро шуд', rejected: 'Фармоиш рад шуд' },
     hint: { pending: 'Пардохт санҷида мешавад, одатан 1-5 дақиқа', processing: 'Каме сабр кунед', completed: 'Бомуваффақият иҷро шуд', rejected: 'Барои сабабаш ба пуштибонӣ нависед' },
     status: { pending: 'Дар интизорӣ', processing: 'Дар ҳоли иҷро', completed: 'Иҷро шуд', rejected: 'Рад шуд' },
-    steps: ['Фиристода шуд', 'Санҷиши пардохт', 'Иҷро'], stamp: 'ИҶРО ШУД', again: 'Фармоиши нав', save: 'Захираи чек', problem: 'Мушкил дорам', saved: 'Чек ба чати бот фиристода шуд', fail: 'Фиристода нашуд', copied: 'Нусха шуд' },
+    steps: ['Фиристода шуд', 'Санҷиши пардохт', 'Иҷро'], stamp: 'ИҶРО ШУД', again: 'Фармоиши нав', save: 'Захираи чек', problem: 'Мушкил дорам', saved: 'Чек ба чати бот фиристода шуд', fail: 'Фиристода нашуд', copied: 'Нусха шуд', more: 'Муфассал' },
   ru: { orders: 'Заказы', empty: 'Здесь появятся ваши заказы', receipt: 'Чек заказа', nick: 'Ник в FF', uid: 'UID', recipient: 'Получатель', pack: 'Пакет', time: 'Время', pay: 'Оплата', total: 'Итого', other: 'Другой банк',
     title: { pending: 'Заказ отправлен', processing: 'Заказ выполняется', completed: 'Заказ выполнен', rejected: 'Заказ отклонён' },
     hint: { pending: 'Проверяем оплату, обычно 1-5 минут', processing: 'Немного подождите', completed: 'Успешно выполнен', rejected: 'Напишите в поддержку, чтобы узнать причину' },
     status: { pending: 'Ожидает', processing: 'Выполняется', completed: 'Выполнен', rejected: 'Отклонён' },
-    steps: ['Отправлен', 'Проверка оплаты', 'Выполнение'], stamp: 'ВЫПОЛНЕН', again: 'Новый заказ', save: 'Сохранить чек', problem: 'Есть проблема', saved: 'Чек отправлен в чат бота', fail: 'Не отправлено', copied: 'Скопировано' },
+    steps: ['Отправлен', 'Проверка оплаты', 'Выполнение'], stamp: 'ВЫПОЛНЕН', again: 'Новый заказ', save: 'Сохранить чек', problem: 'Есть проблема', saved: 'Чек отправлен в чат бота', fail: 'Не отправлено', copied: 'Скопировано', more: 'Подробнее' },
   en: { orders: 'Orders', empty: 'Your orders will appear here', receipt: 'Order receipt', nick: 'FF nickname', uid: 'UID', recipient: 'Recipient', pack: 'Package', time: 'Time', pay: 'Payment', total: 'Total', other: 'Other bank',
     title: { pending: 'Order submitted', processing: 'Order in progress', completed: 'Order completed', rejected: 'Order rejected' },
     hint: { pending: 'Checking your payment, usually 1-5 minutes', processing: 'Please wait a moment', completed: 'Successfully completed', rejected: 'Contact support to learn why' },
     status: { pending: 'Pending', processing: 'Processing', completed: 'Completed', rejected: 'Rejected' },
-    steps: ['Submitted', 'Payment check', 'Delivery'], stamp: 'COMPLETED', again: 'New order', save: 'Save receipt', problem: 'I have a problem', saved: 'Receipt sent to the bot chat', fail: 'Not sent', copied: 'Copied' },
+    steps: ['Submitted', 'Payment check', 'Delivery'], stamp: 'COMPLETED', again: 'New order', save: 'Save receipt', problem: 'I have a problem', saved: 'Receipt sent to the bot chat', fail: 'Not sent', copied: 'Copied', more: 'Details' },
 };
 type Tx = (typeof TEXT)['tj'];
 type Status = keyof Tx['title'];
@@ -136,9 +136,15 @@ export default function OrdersPanel({ api, initData, language, orders, focusId, 
             <div className="orders-list">
               {list.map((order) => (
                 <button className="order-history-card receipt-item" type="button" key={order.id} onClick={() => setSelectedId(order.id)}>
-                  <span><strong>{order.id}</strong><em className={statusOf(order.status)}>{tx.status[statusOf(order.status)]}</em></span>
-                  <p>{order.pkgName}</p>
-                  <span><small>{formatDateTime(order.date)}</small><b>{order.price}</b></span>
+                  <span>
+                    <strong>{order.id}</strong>
+                    <em className={`item-status ${statusOf(order.status)}`}>
+                      {statusOf(order.status) === 'completed' ? <Check size={13} /> : statusOf(order.status) === 'rejected' ? <X size={13} /> : <Clock3 size={13} />}
+                      {tx.status[statusOf(order.status)]}
+                    </em>
+                  </span>
+                  <span className="item-product"><p>{order.pkgName}</p><b>{order.price}</b></span>
+                  <span><small>{formatDateTime(order.date)}</small><span className="item-more">{tx.more}<ChevronRight size={15} /></span></span>
                 </button>
               ))}
             </div>

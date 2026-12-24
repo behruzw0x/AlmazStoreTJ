@@ -1,10 +1,14 @@
 .receipt-item { width: 100%; text-align: left; color: inherit; font: inherit; cursor: pointer; }
-.receipt-item > span { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.receipt-item em { font-style: normal; font-size: 11px; color: #ffc45c; }
-.receipt-item em.completed { color: #5fe0aa; }
-.receipt-item em.rejected { color: #ff7b7b; }
-.receipt-item em.processing { color: #5cc8ff; }
+.receipt-item > span { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.receipt-item p { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.receipt-item .item-product { margin: 12px 0; }
+.receipt-item .item-product b { flex: none; font-size: 17px; }
 .receipt-item small { opacity: .65; }
+.item-more { display: inline-flex; align-items: center; gap: 2px; font-size: 12px; font-weight: 700; color: #76d0ff; }
+.item-status { font-style: normal; display: inline-flex; flex: none; align-items: center; gap: 5px; padding: 5px 10px; border: 1px solid currentColor; border-radius: 10px; font-size: 11px; font-weight: 700; color: #ffc45c; background: rgba(255, 196, 92, .12); }
+.item-status.completed { color: #5fe0aa; background: rgba(95, 224, 170, .12); }
+.item-status.rejected { color: #ff7b7b; background: rgba(255, 123, 123, .12); }
+.item-status.processing { color: #ffc45c; }
 .receipt-back { display: flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: #eaf5ff; font-size: 17px; font-weight: 700; cursor: pointer; }
 .receipt { --tone: #4cc4ff; text-align: center; }
 .receipt.completed { --tone: #3fdb9b; }
@@ -36,7 +40,8 @@
 .receipt-main { width: 100%; margin-top: 14px; padding: 13px; border: 0; border-radius: 14px; background: linear-gradient(100deg, #35c4ff, #3b76ff 60%, #8a63ff); color: #fff; font-weight: 700; cursor: pointer; }
 .receipt-actions { display: flex; gap: 8px; margin-top: 8px; }
 .receipt-actions button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px; border: 1px solid #27406a; border-radius: 12px; background: none; color: #a9d8ff; font-size: 12px; cursor: pointer; }
-.confirmation .confirmation-details { display: flex; justify-content: center; margin: 0 auto 10px; padding: 12px 18px; border: 1px solid #2f5288; border-radius: 13px; background: rgba(30, 62, 112, .45); color: #bfe4ff; font-weight: 700; cursor: pointer; }
+.confirmation .confirmation-card { margin-top: 30px; }
+.confirmation .confirmation-details { margin-top: 26px; }
 .confirmation h1 { margin-top: 14px; font-size: clamp(27px, 8vw, 40px); line-height: 1.15; }
 @keyframes receipt-pop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes receipt-stamp { from { transform: rotate(-12deg) scale(2.4); opacity: 0; } to { transform: rotate(-12deg); opacity: 1; } }
