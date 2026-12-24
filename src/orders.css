@@ -1,14 +1,20 @@
+.orders-list { align-content: start; grid-auto-rows: max-content; gap: 9px; }
+.orders-list .receipt-item { padding: 11px 13px; }
 .receipt-item { width: 100%; text-align: left; color: inherit; font: inherit; cursor: pointer; }
 .receipt-item > span { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.receipt-item p { margin: 0; min-width: 0; overflow-wrap: anywhere; }
-.receipt-item .item-product { margin: 12px 0; }
+.orders-list .receipt-item p { margin: 0; line-height: 1.35; min-width: 0; overflow-wrap: anywhere; }
+.receipt-item .item-product { margin: 6px 0 4px; }
 .receipt-item .item-product b { flex: none; font-size: 17px; }
 .receipt-item small { opacity: .65; }
 .item-more { display: inline-flex; align-items: center; gap: 2px; font-size: 12px; font-weight: 700; color: #76d0ff; }
-.item-status { font-style: normal; display: inline-flex; flex: none; align-items: center; gap: 5px; padding: 5px 10px; border: 1px solid currentColor; border-radius: 10px; font-size: 11px; font-weight: 700; color: #ffc45c; background: rgba(255, 196, 92, .12); }
+.item-status { font-style: normal; display: inline-flex; flex: none; align-items: center; gap: 5px; padding: 3px 9px; border: 1px solid currentColor; border-radius: 10px; font-size: 11px; font-weight: 700; color: #ffc45c; background: rgba(255, 196, 92, .12); }
 .item-status.completed { color: #5fe0aa; background: rgba(95, 224, 170, .12); }
 .item-status.rejected { color: #ff7b7b; background: rgba(255, 123, 123, .12); }
 .item-status.processing { color: #ffc45c; }
+.item-status.unknown { color: #9fb2d0; background: rgba(159, 178, 208, .1); }
+.item-status .spin { animation: sync-spin 1s linear infinite; }
+@keyframes sync-spin { to { transform: rotate(360deg); } }
+.sync-line { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0 0 10px; color: #ffc45c; font-size: 12px; }
 .receipt-back { display: flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: #eaf5ff; font-size: 17px; font-weight: 700; cursor: pointer; }
 .receipt { --tone: #4cc4ff; text-align: center; }
 .receipt.completed { --tone: #3fdb9b; }

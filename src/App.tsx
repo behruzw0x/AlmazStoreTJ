@@ -1,6 +1,7 @@
 import { ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
 import Snow from './Snow';
 import OrdersPanel from './Orders';
+import type { OrderView } from './Orders';
 import './orders.css';
 import SupportPanel, { useUnreadSupport } from './Support';
 import UserBadge from './UserBadge';
@@ -399,6 +400,17 @@ function readOrders(): StoredOrder[] {
   }
 }
 
+// Ҷавоби серверро бо рӯйхати телефон муттаҳид мекунад
+function mergeOrders(local: StoredOrder[], fresh: OrderView[]): StoredOrder[] {
+  const byId = new Map(local.map((o) => [o.id, o]));
+  const merged = fresh.map((o): StoredOrder => {
+    const old = byId.get(o.id);
+    return { ...o, pkg: old?.pkg ?? '', store: o.store === 'telegram' ? 'telegram' : 'freefire', nickname: o.nickname || old?.nickname, payment: o.payment || old?.payment };
+  });
+  const ids = new Set(fresh.map((o) => o.id));
+  return [...merged, ...local.filter((o) => !ids.has(o.id))];
+}
+
 function createImageData(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -489,6 +501,11 @@ function App() {
   const supportUnread = useUnreadSupport(ASTJ_API, initData, supportOpen);
   const [focusOrder, setFocusOrder] = useState<string | null>(null);
   const [supportOrder, setSupportOrder] = useState<string | null>(null);
+  const syncOrders = (fresh: OrderView[]) => {
+    const next = mergeOrders(readOrders(), fresh);
+    setOrders(next);
+    setStored('almaz_orders', JSON.stringify(next));
+  };
   const openSupport = () => { setOrdersOpen(false); setSettingsOpen(false); setSupportOpen(true); };
   const isTelegram = store === 'telegram';
   const category = categoryByStore[store];
@@ -902,7 +919,7 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
         }
         return;
       }
-      const nextOrders = [order, ...orders];
+      const nextOrders = [order, ...readOrders()];
       setOrders(nextOrders);
       setStored('almaz_orders', JSON.stringify(nextOrders));
       // Recipients are remembered only after the server accepted the order.
@@ -1010,7 +1027,7 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
 
       {hasSelection && screen === 'catalog' && <div className="checkout-dock"><div><small>{t('orderSummary')}</small><strong>{selectedItems.length} · {totalLabel}</strong></div><button className="primary-button compact" type="button" onClick={continueFromCatalog}>{t('continue')} <ArrowRight size={16} /></button></div>}
 
-      {ordersOpen && <OrdersPanel api={ASTJ_API} initData={initData} language={language} orders={orders} focusId={focusOrder} onClose={() => { setOrdersOpen(false); setFocusOrder(null); }} onNewOrder={() => { setOrdersOpen(false); setFocusOrder(null); resetOrder(); }} onProblem={(id) => { setSupportOrder(id); openSupport(); }} />}
+      {ordersOpen && <OrdersPanel api={ASTJ_API} initData={initData} language={language} orders={orders} focusId={focusOrder} onClose={() => { setOrdersOpen(false); setFocusOrder(null); }} onNewOrder={() => { setOrdersOpen(false); setFocusOrder(null); resetOrder(); }} onProblem={(id) => { setSupportOrder(id); openSupport(); }} onSync={syncOrders} />}
       {supportOpen && <SupportPanel api={ASTJ_API} initData={initData} language={language} orderId={supportOrder} onClose={() => { setSupportOpen(false); setSupportOrder(null); }} />}
       {settingsOpen && <SettingsPanel onSupport={openSupport} language={language} t={t} snowEnabled={snowEnabled} musicEnabled={musicEnabled} openFaq={openFaq} setLanguage={setLanguage} setSnowEnabled={setSnowEnabled} setMusicEnabled={setMusicEnabled} setOpenFaq={setOpenFaq} onClose={() => setSettingsOpen(false)} />}
       {bankOpen && <BankModal t={t} totalLabel={totalLabel} onCopy={copyNumber} onClose={() => setBankOpen(false)} />}

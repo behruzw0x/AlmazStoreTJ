@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, Clock3, Copy, Download, Package, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Check, ChevronLeft, ChevronRight, Clock3, Copy, Download, Package, RefreshCw, WifiOff, X } from 'lucide-react';
 import { formatDateTime } from './time';
 import './orders.css';
 
@@ -11,17 +11,17 @@ const TEXT = {
     title: { pending: 'Фармоиш фиристода шуд', processing: 'Фармоиш иҷро мешавад', completed: 'Фармоиш иҷро шуд', rejected: 'Фармоиш рад шуд' },
     hint: { pending: 'Пардохт санҷида мешавад, одатан 1-5 дақиқа', processing: 'Каме сабр кунед', completed: 'Бомуваффақият иҷро шуд', rejected: 'Барои сабабаш ба пуштибонӣ нависед' },
     status: { pending: 'Дар интизорӣ', processing: 'Дар ҳоли иҷро', completed: 'Иҷро шуд', rejected: 'Рад шуд' },
-    steps: ['Фиристода шуд', 'Санҷиши пардохт', 'Иҷро'], stamp: 'ИҶРО ШУД', again: 'Фармоиши нав', save: 'Захираи чек', problem: 'Мушкил дорам', saved: 'Чек ба чати бот фиристода шуд', fail: 'Фиристода нашуд', copied: 'Нусха шуд', more: 'Муфассал' },
+    steps: ['Фиристода шуд', 'Санҷиши пардохт', 'Иҷро'], stamp: 'ИҶРО ШУД', again: 'Фармоиши нав', save: 'Захираи чек', problem: 'Мушкил дорам', saved: 'Чек ба чати бот фиристода шуд', fail: 'Фиристода нашуд', copied: 'Нусха шуд', more: 'Муфассал', updating: 'Навсозӣ…', unknown: 'Номаълум', offline: 'Пайвастшавӣ нест. Аз нав кӯшиш мешавад…' },
   ru: { orders: 'Заказы', empty: 'Здесь появятся ваши заказы', receipt: 'Чек заказа', nick: 'Ник в FF', uid: 'UID', recipient: 'Получатель', pack: 'Пакет', time: 'Время', pay: 'Оплата', total: 'Итого', other: 'Другой банк',
     title: { pending: 'Заказ отправлен', processing: 'Заказ выполняется', completed: 'Заказ выполнен', rejected: 'Заказ отклонён' },
     hint: { pending: 'Проверяем оплату, обычно 1-5 минут', processing: 'Немного подождите', completed: 'Успешно выполнен', rejected: 'Напишите в поддержку, чтобы узнать причину' },
     status: { pending: 'Ожидает', processing: 'Выполняется', completed: 'Выполнен', rejected: 'Отклонён' },
-    steps: ['Отправлен', 'Проверка оплаты', 'Выполнение'], stamp: 'ВЫПОЛНЕН', again: 'Новый заказ', save: 'Сохранить чек', problem: 'Есть проблема', saved: 'Чек отправлен в чат бота', fail: 'Не отправлено', copied: 'Скопировано', more: 'Подробнее' },
+    steps: ['Отправлен', 'Проверка оплаты', 'Выполнение'], stamp: 'ВЫПОЛНЕН', again: 'Новый заказ', save: 'Сохранить чек', problem: 'Есть проблема', saved: 'Чек отправлен в чат бота', fail: 'Не отправлено', copied: 'Скопировано', more: 'Подробнее', updating: 'Обновление…', unknown: 'Неизвестно', offline: 'Нет соединения. Пробуем снова…' },
   en: { orders: 'Orders', empty: 'Your orders will appear here', receipt: 'Order receipt', nick: 'FF nickname', uid: 'UID', recipient: 'Recipient', pack: 'Package', time: 'Time', pay: 'Payment', total: 'Total', other: 'Other bank',
     title: { pending: 'Order submitted', processing: 'Order in progress', completed: 'Order completed', rejected: 'Order rejected' },
     hint: { pending: 'Checking your payment, usually 1-5 minutes', processing: 'Please wait a moment', completed: 'Successfully completed', rejected: 'Contact support to learn why' },
     status: { pending: 'Pending', processing: 'Processing', completed: 'Completed', rejected: 'Rejected' },
-    steps: ['Submitted', 'Payment check', 'Delivery'], stamp: 'COMPLETED', again: 'New order', save: 'Save receipt', problem: 'I have a problem', saved: 'Receipt sent to the bot chat', fail: 'Not sent', copied: 'Copied', more: 'Details' },
+    steps: ['Submitted', 'Payment check', 'Delivery'], stamp: 'COMPLETED', again: 'New order', save: 'Save receipt', problem: 'I have a problem', saved: 'Receipt sent to the bot chat', fail: 'Not sent', copied: 'Copied', more: 'Details', updating: 'Updating…', unknown: 'Unknown', offline: 'No connection. Retrying…' },
 };
 type Tx = (typeof TEXT)['tj'];
 type Status = keyof Tx['title'];
@@ -35,6 +35,10 @@ function rowsOf(order: OrderView, tx: Tx): [string, string][] {
   if (order.payment) rows.push([tx.pay, order.payment === 'alif' ? 'Alif Mobi' : order.payment === 'dc' ? 'Dushanbe City' : tx.other]);
   return rows;
 }
+
+// Фармоишҳое, ки ҳолаташонро дар ин кушодани апп сервер тасдиқ кардааст
+const confirmed = new Set<string>();
+const isOpen = (value: string) => ['pending', 'processing'].includes(statusOf(value));
 
 // Чекро ҳамчун расм мекашем, то бот онро ба чати муштарӣ фиристад
 function drawReceipt(order: OrderView, tx: Tx): string {
@@ -63,42 +67,65 @@ function drawReceipt(order: OrderView, tx: Tx): string {
   return canvas.toDataURL('image/png');
 }
 
-type Props = { api: string; initData: string; language: Lang; orders: OrderView[]; focusId: string | null; onClose: () => void; onNewOrder: () => void; onProblem: (orderId: string) => void };
+type Props = { api: string; initData: string; language: Lang; orders: OrderView[]; focusId: string | null; onClose: () => void; onNewOrder: () => void; onProblem: (orderId: string) => void; onSync: (orders: OrderView[]) => void };
 
-export default function OrdersPanel({ api, initData, language, orders, focusId, onClose, onNewOrder, onProblem }: Props) {
+export default function OrdersPanel({ api, initData, language, orders, focusId, onClose, onNewOrder, onProblem, onSync }: Props) {
   const tx = TEXT[language] ?? TEXT.tj;
-  const [live, setLive] = useState<OrderView[] | null>(null);
+  const [sync, setSync] = useState<'loading' | 'ok' | 'offline'>(initData ? 'loading' : 'ok');
+  const syncRef = useRef(onSync);
+  syncRef.current = onSync;
   const [selectedId, setSelectedId] = useState<string | null>(focusId);
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => setSelectedId(focusId), [focusId]);
 
-  const list = live && live.length ? live : orders;
-  const found = list.find((o) => o.id === selectedId) ?? orders.find((o) => o.id === selectedId);
-  const local = orders.find((o) => o.id === selectedId);
-  const selected = found && { ...found, nickname: found.nickname || local?.nickname, payment: found.payment || local?.payment };
-  const waiting = selected ? ['pending', 'processing'].includes(statusOf(selected.status)) : false;
+  const list = orders;
+  const selected = list.find((o) => o.id === selectedId);
+  // Ҳолати нотамоме, ки сервер ҳанӯз тасдиқ накардааст, ҳамчун ҳақиқат нишон дода намешавад
+  const stale = (order: OrderView) => Boolean(initData) && sync !== 'ok' && isOpen(order.status) && !confirmed.has(order.id);
+  const retry = sync === 'offline' || list.some((o) => isOpen(o.status));
+  const delay = sync === 'offline' || (selected && isOpen(selected.status)) ? 5000 : 15000;
+  const busy = useRef(false);
+
+  const load = useRef<() => Promise<void>>(async () => undefined);
+  load.current = async () => {
+    if (!initData || busy.current) return;
+    busy.current = true;
+    const abort = new AbortController();
+    const limit = window.setTimeout(() => abort.abort(), 20000);
+    try {
+      const res = await fetch(`${api}/my-orders`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData }), signal: abort.signal });
+      const data = await res.json();
+      if (!data?.success || !Array.isArray(data.orders)) throw new Error('bad-response');
+      const fresh: OrderView[] = data.orders.map((o: Record<string, unknown>) => ({
+        id: String(o.order_id || ''), uid: String(o.uid || ''), pkgName: String(o.package_name || ''), price: `${o.price} TJS`,
+        status: String(o.status || 'pending'), date: String(o.created_at || ''), store: o.service_type === 'telegram' ? 'telegram' : 'freefire',
+        nickname: String(o.nickname || ''), payment: String(o.payment || ''),
+      }));
+      fresh.forEach((o) => confirmed.add(o.id));
+      syncRef.current(fresh);
+      setSync('ok');
+    } catch {
+      setSync('offline');
+    } finally {
+      window.clearTimeout(limit);
+      busy.current = false;
+    }
+  };
 
   useEffect(() => {
-    if (!initData) return;
-    const load = () => fetch(`${api}/my-orders`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData }) })
-      .then((res) => res.json())
-      .then((data) => {
-        if (!data?.success || !Array.isArray(data.orders)) return;
-        setLive(data.orders.map((o: Record<string, unknown>) => ({
-          id: String(o.order_id || ''), uid: String(o.uid || ''), pkgName: String(o.package_name || ''), price: `${o.price} TJS`,
-          status: String(o.status || 'pending'), date: String(o.created_at || ''), store: o.service_type === 'telegram' ? 'telegram' : 'freefire',
-          nickname: String(o.nickname || ''), payment: String(o.payment || ''),
-        })));
-      })
-      .catch(() => undefined);
-    load();
-    // То фармоиш иҷро нашудааст, ҳолати онро навсозӣ мекунем
-    if (!waiting) return;
-    const timer = window.setInterval(load, 5000);
+    const now = () => void load.current();
+    now();
+    window.addEventListener('online', now);
+    return () => window.removeEventListener('online', now);
+  }, [api, initData]);
+
+  useEffect(() => {
+    if (!retry) return;
+    const timer = window.setInterval(() => void load.current(), delay);
     return () => window.clearInterval(timer);
-  }, [api, initData, waiting]);
+  }, [retry, delay]);
 
   const flash = (message: string) => { setNote(message); window.setTimeout(() => setNote(''), 2500); };
   const copy = (id: string) => { void navigator.clipboard?.writeText(id).then(() => flash(tx.copied)).catch(() => undefined); };
@@ -131,6 +158,8 @@ export default function OrdersPanel({ api, initData, language, orders, focusId, 
           <button className="icon-button" type="button" onClick={onClose} aria-label={tx.orders}><X size={18} /></button>
         </div>
 
+        {sync === 'offline' && <p className="sync-line"><WifiOff size={13} /> {tx.offline}</p>}
+
         {!selected ? (
           list.length === 0 ? <div className="empty-state"><Package size={34} /><p>{tx.empty}</p></div> : (
             <div className="orders-list">
@@ -138,10 +167,17 @@ export default function OrdersPanel({ api, initData, language, orders, focusId, 
                 <button className="order-history-card receipt-item" type="button" key={order.id} onClick={() => setSelectedId(order.id)}>
                   <span>
                     <strong>{order.id}</strong>
-                    <em className={`item-status ${statusOf(order.status)}`}>
-                      {statusOf(order.status) === 'completed' ? <Check size={13} /> : statusOf(order.status) === 'rejected' ? <X size={13} /> : <Clock3 size={13} />}
-                      {tx.status[statusOf(order.status)]}
-                    </em>
+                    {stale(order) ? (
+                      <em className="item-status unknown">
+                        {sync === 'loading' ? <RefreshCw className="spin" size={12} /> : <WifiOff size={12} />}
+                        {sync === 'loading' ? tx.updating : tx.unknown}
+                      </em>
+                    ) : (
+                      <em className={`item-status ${statusOf(order.status)}`}>
+                        {statusOf(order.status) === 'completed' ? <Check size={13} /> : statusOf(order.status) === 'rejected' ? <X size={13} /> : <Clock3 size={13} />}
+                        {tx.status[statusOf(order.status)]}
+                      </em>
+                    )}
                   </span>
                   <span className="item-product"><p>{order.pkgName}</p><b>{order.price}</b></span>
                   <span><small>{formatDateTime(order.date)}</small><span className="item-more">{tx.more}<ChevronRight size={15} /></span></span>
@@ -153,7 +189,7 @@ export default function OrdersPanel({ api, initData, language, orders, focusId, 
           <div className={`receipt ${status}`}>
             <div className="receipt-badge" key={status}>{status === 'completed' ? <Check size={32} /> : status === 'rejected' ? <X size={32} /> : <Clock3 size={32} />}</div>
             <h3>{tx.title[status]}</h3>
-            <p className="receipt-hint">{tx.hint[status]}</p>
+            <p className="receipt-hint">{stale(selected) ? (sync === 'loading' ? tx.updating : tx.offline) : tx.hint[status]}</p>
             {status !== 'rejected' && <ol>{tx.steps.map((step, i) => <li key={step} className={i < stage ? 'done' : i === stage ? 'now' : ''}>{step}</li>)}</ol>}
             <div className="ticket">
               <div className="ticket-head">
