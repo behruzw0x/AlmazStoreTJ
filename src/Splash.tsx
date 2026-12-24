@@ -6,8 +6,8 @@ const LOGO = `${import.meta.env.BASE_URL}splash-logo.webp`;
 const DURATION = 3000;
 
 // Порчаҳои ях, ки аз чор тараф ба марказ ҷамъ мешаванд.
-const SHARDS = Array.from({ length: 10 }, (_, i) => ({
-  angle: i * 36 + (i % 2) * 12,
+const SHARDS = Array.from({ length: 12 }, (_, i) => ({
+  angle: i * 30 + (i % 2) * 10,
   distance: 170 + (i % 4) * 38,
   size: 7 + (i % 3) * 5,
   delay: (i % 5) * 60,
@@ -42,6 +42,7 @@ export default function Splash() {
       <div className="splash-stage">
         <div className="splash-glow" />
         <div className="splash-ring" />
+        <div className="splash-ring splash-ring-two" />
         {SHARDS.map((s, i) => (
           <i key={i} className="splash-shard" style={{ '--angle': `${s.angle}deg`, '--distance': `${s.distance}px`, width: s.size, height: s.size * 1.8, animationDelay: `${s.delay}ms` } as React.CSSProperties} />
         ))}

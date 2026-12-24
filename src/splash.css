@@ -1,5 +1,5 @@
 .splash { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; background: radial-gradient(circle at 50% 42%, #16407e 0%, #0a1c42 42%, #050a1c 100%); }
-.splash-stage { position: relative; width: min(64vw, 270px); aspect-ratio: 1; display: grid; place-items: center; }
+.splash-stage { position: relative; width: min(54vw, 225px); aspect-ratio: 1; display: grid; place-items: center; }
 .splash-glow, .splash-ring, .splash-shard, .splash-logo, .splash-name span, .splash-line { opacity: 0; }
 .splash-glow { position: absolute; inset: -35%; border-radius: 50%; background: radial-gradient(circle, rgba(88, 203, 255, .55), rgba(63, 120, 255, .18) 42%, transparent 68%); }
 .splash-ring { position: absolute; inset: 8%; border-radius: 30%; border: 2px solid rgba(178, 232, 255, .9); }
@@ -19,6 +19,7 @@
 .splash-play .splash-logo { animation: splash-logo 1s cubic-bezier(.2, 1.35, .4, 1) .75s forwards; }
 .splash-play .splash-glow { animation: splash-glow 1.4s ease-out .8s forwards; }
 .splash-play .splash-ring { animation: splash-ring 1.1s ease-out 1.1s forwards; }
+.splash-play .splash-ring-two { animation-delay: 1.4s; }
 .splash-play .splash-shine { animation: splash-shine .8s ease-in-out 1.75s forwards; }
 .splash-play .splash-name span { animation: splash-letter .6s cubic-bezier(.2, 1.6, .4, 1) forwards; }
 .splash-play .splash-line { animation: splash-line .7s ease-out 1.9s forwards; }
