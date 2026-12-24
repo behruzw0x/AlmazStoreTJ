@@ -1,0 +1,19 @@
+.review-wrap { position: fixed; inset: 0; z-index: 50; display: flex; overflow-y: auto; padding: 16px; background: rgba(2, 7, 22, .82); backdrop-filter: blur(8px); }
+.review-card { box-sizing: border-box; margin: auto; width: 100%; max-width: 380px; padding: 24px 20px 14px; text-align: center; color: #eaf5ff; border: 1px solid rgba(70, 160, 255, .55); border-radius: 24px; background: linear-gradient(165deg, #0d2458, #050d26 70%); box-shadow: 0 0 40px rgba(30, 110, 255, .35); animation: review-in .3s ease-out; }
+.review-eyebrow { margin: 0 0 6px; color: #63cbff; font-size: 13px; font-weight: 700; }
+.review-card h2 { margin: 0; font-size: 20px; line-height: 1.3; }
+.review-order { margin: 8px 0 0; color: #8fa8cf; font-size: 13px; overflow-wrap: anywhere; }
+.review-stars { display: flex; justify-content: center; gap: 4px; margin: 18px 0; }
+.review-stars button { padding: 6px; border: 0; background: none; color: #46619a; cursor: pointer; transition: transform .15s; }
+.review-stars button:active { transform: scale(.88); }
+.review-stars button.on { color: #ffc83d; }
+.review-stars button.on svg { fill: currentColor; filter: drop-shadow(0 0 8px rgba(255, 200, 61, .55)); }
+.review-card textarea { box-sizing: border-box; width: 100%; padding: 12px; resize: vertical; color: #fff; font: inherit; font-size: 16px; border: 1px solid #294a82; border-radius: 14px; background: #030a1f; }
+.review-card textarea:focus, .review-card button:focus-visible { outline: 2px solid #63cbff; outline-offset: 2px; }
+.review-error { margin: 8px 0 0; color: #ff8b8b; font-size: 13px; }
+.review-send, .review-skip { width: 100%; font: inherit; font-weight: 700; border: 0; border-radius: 14px; cursor: pointer; }
+.review-send { margin-top: 14px; padding: 14px; color: #fff; background: linear-gradient(90deg, #1667ff, #19a8ff); }
+.review-send:disabled { opacity: .4; cursor: not-allowed; }
+.review-skip { margin-top: 4px; padding: 12px; color: #8fa8cf; background: none; }
+@keyframes review-in { from { opacity: 0; transform: translateY(18px) scale(.97); } }
+@media (prefers-reduced-motion: reduce) { .review-card { animation: none; } }

@@ -7,17 +7,17 @@ type Lang = 'tj' | 'ru' | 'en';
 export type OrderView = { id: string; uid: string; pkgName: string; price: string; status: string; date: string; store?: string; nickname?: string; payment?: string };
 
 const TEXT = {
-  tj: { orders: 'Фармоишҳо', empty: 'Фармоишҳои шумо дар ин ҷо пайдо мешаванд', receipt: 'Чеки фармоиш', nick: 'Ник дар FF', uid: 'UID', recipient: 'Қабулкунанда', pack: 'Баста', time: 'Вақт', pay: 'Пардохт', total: 'Ҳамагӣ', other: 'Бонки дигар',
+  tj: { orders: 'Фармоишҳо', empty: 'Фармоишҳои шумо дар ин ҷо пайдо мешаванд', receipt: 'Чеки фармоиш', nick: 'Ник дар FF', userName: 'Номи корбар', uid: 'UID', recipient: 'Қабулкунанда', pack: 'Баста', time: 'Вақт', pay: 'Пардохт', total: 'Ҳамагӣ', other: 'Бонки дигар',
     title: { pending: 'Фармоиш фиристода шуд', processing: 'Фармоиш иҷро мешавад', completed: 'Фармоиш иҷро шуд', rejected: 'Фармоиш рад шуд' },
     hint: { pending: 'Пардохт санҷида мешавад, одатан 1-5 дақиқа', processing: 'Каме сабр кунед', completed: 'Бомуваффақият иҷро шуд', rejected: 'Барои сабабаш ба пуштибонӣ нависед' },
     status: { pending: 'Дар интизорӣ', processing: 'Дар ҳоли иҷро', completed: 'Иҷро шуд', rejected: 'Рад шуд' },
     steps: ['Фиристода шуд', 'Санҷиши пардохт', 'Иҷро'], stamp: 'ИҶРО ШУД', again: 'Фармоиши нав', save: 'Захираи чек', problem: 'Мушкил дорам', saved: 'Чек ба чати бот фиристода шуд', fail: 'Фиристода нашуд', copied: 'Нусха шуд', more: 'Муфассал', updating: 'Навсозӣ…', unknown: 'Номаълум', offline: 'Пайвастшавӣ нест. Аз нав кӯшиш мешавад…' },
-  ru: { orders: 'Заказы', empty: 'Здесь появятся ваши заказы', receipt: 'Чек заказа', nick: 'Ник в FF', uid: 'UID', recipient: 'Получатель', pack: 'Пакет', time: 'Время', pay: 'Оплата', total: 'Итого', other: 'Другой банк',
+  ru: { orders: 'Заказы', empty: 'Здесь появятся ваши заказы', receipt: 'Чек заказа', nick: 'Ник в FF', userName: 'Имя пользователя', uid: 'UID', recipient: 'Получатель', pack: 'Пакет', time: 'Время', pay: 'Оплата', total: 'Итого', other: 'Другой банк',
     title: { pending: 'Заказ отправлен', processing: 'Заказ выполняется', completed: 'Заказ выполнен', rejected: 'Заказ отклонён' },
     hint: { pending: 'Проверяем оплату, обычно 1-5 минут', processing: 'Немного подождите', completed: 'Успешно выполнен', rejected: 'Напишите в поддержку, чтобы узнать причину' },
     status: { pending: 'Ожидает', processing: 'Выполняется', completed: 'Выполнен', rejected: 'Отклонён' },
     steps: ['Отправлен', 'Проверка оплаты', 'Выполнение'], stamp: 'ВЫПОЛНЕН', again: 'Новый заказ', save: 'Сохранить чек', problem: 'Есть проблема', saved: 'Чек отправлен в чат бота', fail: 'Не отправлено', copied: 'Скопировано', more: 'Подробнее', updating: 'Обновление…', unknown: 'Неизвестно', offline: 'Нет соединения. Пробуем снова…' },
-  en: { orders: 'Orders', empty: 'Your orders will appear here', receipt: 'Order receipt', nick: 'FF nickname', uid: 'UID', recipient: 'Recipient', pack: 'Package', time: 'Time', pay: 'Payment', total: 'Total', other: 'Other bank',
+  en: { orders: 'Orders', empty: 'Your orders will appear here', receipt: 'Order receipt', nick: 'FF nickname', userName: 'User name', uid: 'UID', recipient: 'Recipient', pack: 'Package', time: 'Time', pay: 'Payment', total: 'Total', other: 'Other bank',
     title: { pending: 'Order submitted', processing: 'Order in progress', completed: 'Order completed', rejected: 'Order rejected' },
     hint: { pending: 'Checking your payment, usually 1-5 minutes', processing: 'Please wait a moment', completed: 'Successfully completed', rejected: 'Contact support to learn why' },
     status: { pending: 'Pending', processing: 'Processing', completed: 'Completed', rejected: 'Rejected' },
@@ -31,7 +31,9 @@ function rowsOf(order: OrderView, tx: Tx): [string, string][] {
   const telegram = order.store === 'telegram';
   const rows: [string, string][] = [];
   if (!telegram && order.nickname) rows.push([tx.nick, order.nickname]);
-  rows.push([telegram ? tx.recipient : tx.uid, order.uid], [tx.pack, order.pkgName], [tx.time, formatDateTime(order.date)]);
+  rows.push([telegram ? tx.recipient : tx.uid, order.uid]);
+  if (telegram) rows.push([tx.userName, order.nickname || order.uid]);
+  rows.push([tx.pack, order.pkgName], [tx.time, formatDateTime(order.date)]);
   if (order.payment) rows.push([tx.pay, order.payment === 'alif' ? 'Alif Mobi' : order.payment === 'dc' ? 'Dushanbe City' : tx.other]);
   return rows;
 }
@@ -40,30 +42,16 @@ function rowsOf(order: OrderView, tx: Tx): [string, string][] {
 const confirmed = new Set<string>();
 const isOpen = (value: string) => ['pending', 'processing'].includes(statusOf(value));
 
-// Чекро ҳамчун расм мекашем, то бот онро ба чати муштарӣ фиристад
-function drawReceipt(order: OrderView, tx: Tx): string {
-  const rows = rowsOf(order, tx);
-  const status = statusOf(order.status);
-  const canvas = document.createElement('canvas');
-  canvas.width = 900;
-  canvas.height = 470 + rows.length * 74;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return '';
-  const text = (value: string, x: number, y: number, size: number, color: string, align: CanvasTextAlign = 'left', max = 780) => {
-    ctx.font = `700 ${size}px sans-serif`; ctx.fillStyle = color; ctx.textAlign = align; ctx.fillText(value, x, y, max);
-  };
-  ctx.fillStyle = '#0b1630'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-  text('AlmazStoreTJ', 450, 85, 46, '#ffffff', 'center');
-  text(tx.receipt.toUpperCase(), 450, 135, 26, '#63c8ff', 'center');
-  text(order.id, 450, 195, 40, '#eaf5ff', 'center');
-  text(tx.status[status], 450, 245, 30, status === 'completed' ? '#3fdb9b' : status === 'rejected' ? '#ff7b7b' : '#ffc45c', 'center');
-  const line = (y: number) => { ctx.strokeStyle = '#2b4570'; ctx.setLineDash([14, 10]); ctx.beginPath(); ctx.moveTo(50, y); ctx.lineTo(850, y); ctx.stroke(); };
-  line(285);
-  rows.forEach(([label, value], i) => { text(label, 60, 350 + i * 74, 28, '#8197bb', 'left', 300); text(value, 840, 350 + i * 74, 30, '#eaf5ff', 'right', 500); });
-  const end = 330 + rows.length * 74;
-  line(end);
-  text(tx.total, 60, end + 80, 32, '#8197bb');
-  text(order.price, 840, end + 82, 56, '#72e8b8', 'right', 500);
+// Чекро дар шаблони бренд мекашем, то бот онро ба чати муштарӣ фиристад
+declare global {
+  interface Window { drawReceiptCard: (canvas: HTMLCanvasElement, data: Record<string, string>) => Promise<HTMLCanvasElement> }
+}
+
+async function drawReceipt(order: OrderView): Promise<string> {
+  const canvas = await window.drawReceiptCard(document.createElement('canvas'), {
+    id: order.id, pkg: order.pkgName, price: order.price, recipient: order.uid,
+    name: order.nickname || (order.store === 'telegram' ? order.uid : ''), date: formatDateTime(order.date),
+  });
   return canvas.toDataURL('image/png');
 }
 
@@ -134,7 +122,7 @@ export default function OrdersPanel({ api, initData, language, orders, focusId, 
     if (saving) return;
     setSaving(true);
     try {
-      const res = await fetch(`${api}/receipt/send`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData, orderId: order.id, image: drawReceipt(order, tx) }) });
+      const res = await fetch(`${api}/receipt/send`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData, orderId: order.id, image: await drawReceipt(order) }) });
       const data = await res.json();
       flash(data?.success ? tx.saved : tx.fail);
     } catch {
@@ -206,7 +194,7 @@ export default function OrdersPanel({ api, initData, language, orders, focusId, 
             {note && <p className="receipt-note">{note}</p>}
             <button className="receipt-main" type="button" onClick={onNewOrder}>{tx.again}</button>
             <div className="receipt-actions">
-              <button type="button" onClick={() => void save(selected)} disabled={saving || !initData}><Download size={15} /> {tx.save}</button>
+              {status === 'completed' && !stale(selected) && <button type="button" onClick={() => void save(selected)} disabled={saving || !initData}><Download size={15} /> {tx.save}</button>}
               <button type="button" onClick={() => onProblem(selected.id)}>{tx.problem}</button>
             </div>
           </div>

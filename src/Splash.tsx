@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import '@fontsource/unbounded/latin-800.css';
 import './splash.css';
 
 const LOGO = `${import.meta.env.BASE_URL}splash-logo.webp`;
@@ -38,7 +37,7 @@ export default function Splash() {
   if (done) return null;
 
   return (
-    <div className={`splash${ready ? ' splash-play' : ''}`} aria-hidden="true">
+    <div className={`splash${ready ? ' splash-play' : ''}`} role="img" aria-label="AS AlmazStoreTJ">
       <div className="splash-stage">
         <div className="splash-glow" />
         <div className="splash-ring" />
@@ -50,11 +49,6 @@ export default function Splash() {
           <img src={LOGO} alt="" onLoad={start} />
           <span className="splash-shine" style={{ WebkitMaskImage: `url(${LOGO})`, maskImage: `url(${LOGO})` }} />
         </div>
-      </div>
-      <div className="splash-name">
-        {Array.from('AlmazStoreTJ').map((letter, i) => (
-          <span key={i} className={i >= 10 ? 'splash-tj' : i >= 5 ? 'splash-store' : ''} style={{ animationDelay: `${1150 + i * 60}ms` }}>{letter}</span>
-        ))}
       </div>
       <div className="splash-line" />
     </div>

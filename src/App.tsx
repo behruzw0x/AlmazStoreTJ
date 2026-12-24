@@ -1,6 +1,7 @@
 import { ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
 import Snow from './Snow';
 import OrdersPanel from './Orders';
+import ReviewModal from './ReviewModal';
 import type { OrderView } from './Orders';
 import './orders.css';
 import SupportPanel, { useUnreadSupport } from './Support';
@@ -129,8 +130,8 @@ const translations: Record<Language, Record<string, string>> = {
     language: 'Забон',
     snow: 'Барфи ороишӣ',
     snowHint: 'Аниматсияи сабук дар замина',
-    music: 'Мусиқӣ',
-    musicHint: 'Мусиқии идона барои барномаи шумо',
+    music: 'Мусиқии пасзамина',
+    musicHint: 'Оҳанг ҳангоми истифодаи барнома',
     musicReady: 'Файли мусиқии иҷозатдодашуда ҳоло илова нашудааст',
     orders: 'Фармоишҳо',
     support: 'Пуштибонӣ',
@@ -214,8 +215,8 @@ const translations: Record<Language, Record<string, string>> = {
     language: 'Язык',
     snow: 'Снежный эффект',
     snowHint: 'Лёгкая анимация на фоне',
-    music: 'Музыка',
-    musicHint: 'Праздничная музыка для приложения',
+    music: 'Фоновая музыка',
+    musicHint: 'Мелодия во время работы с приложением',
     musicReady: 'Лицензированный аудиофайл пока не добавлен',
     orders: 'Заказы',
     support: 'Поддержка',
@@ -299,8 +300,8 @@ const translations: Record<Language, Record<string, string>> = {
     language: 'Language',
     snow: 'Snow effect',
     snowHint: 'A subtle background animation',
-    music: 'Music',
-    musicHint: 'Festive music for the app',
+    music: 'Background music',
+    musicHint: 'Plays while you use the app',
     musicReady: 'No licensed audio file has been added yet',
     orders: 'Orders',
     support: 'Support',
@@ -963,7 +964,7 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
       <div className="ambient ambient-one" />
       <div className="ambient ambient-two" />
       {snowEnabled && <Snow />}
-      <audio ref={audioRef} src={assetUrl('jingle-bells.mp3')} preload="auto" loop aria-hidden="true" />
+      <audio ref={audioRef} src={assetUrl('freefire-bg.mp3')} preload="auto" loop aria-hidden="true" />
       <header className="site-header">
         <UserBadge onClick={() => { setOrdersOpen(false); setSettingsOpen(false); setSupportOpen(false); if (screen === 'confirmation') resetOrder(); else setScreen('catalog'); }} />
         <div className="header-actions">
@@ -1032,6 +1033,7 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
       {settingsOpen && <SettingsPanel onSupport={openSupport} language={language} t={t} snowEnabled={snowEnabled} musicEnabled={musicEnabled} openFaq={openFaq} setLanguage={setLanguage} setSnowEnabled={setSnowEnabled} setMusicEnabled={setMusicEnabled} setOpenFaq={setOpenFaq} onClose={() => setSettingsOpen(false)} />}
       {bankOpen && <BankModal t={t} totalLabel={totalLabel} onCopy={copyNumber} onClose={() => setBankOpen(false)} />}
       {adminOpen && isAdmin && <AdminPanel t={t} language={language} initData={initData} catalog={catalog} heroImages={heroImages} onCatalog={applyCatalog} onClose={() => setAdminOpen(false)} />}
+      <ReviewModal api={ASTJ_API} initData={initData} t={t} paused={bankOpen || adminOpen || screen === 'payment' || screen === 'screenshot'} />
       {toast && <div className="toast" role="status">{toast}</div>}
     </div>
   );
