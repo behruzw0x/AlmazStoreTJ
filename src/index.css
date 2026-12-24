@@ -438,3 +438,18 @@ label.primary-button, label.ghost-button { cursor: pointer; }
 .user-text { min-width: 0; }
 .brand-lockup.user-badge strong, .brand-lockup.user-badge small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: none; }
 .brand-lockup.user-badge small { letter-spacing: .04em; font-size: 11px; }
+
+/* Панели поён: ҳамеша намоён, бо чоркунҷаи лағжанда */
+.nav-pill { display: none; }
+@media (max-width: 800px) {
+  .bottom-nav { z-index: 21; }
+  .modal-wrap { z-index: 22; }
+  .admin-overlay { z-index: 30; }
+  .nav-pill { display: block; position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc((100% - 24px) / 4); border-radius: 12px; background: linear-gradient(160deg, rgba(80, 180, 255, .24), rgba(58, 130, 231, .12)); box-shadow: inset 0 0 0 1px rgba(118, 208, 255, .28), 0 0 18px rgba(70, 170, 255, .22); pointer-events: none; transition: transform .45s cubic-bezier(.34, 1.45, .5, 1), opacity .2s; }
+  .bottom-nav button { position: relative; transition: color .25s; }
+  .bottom-nav button.active { background: transparent; }
+  .bottom-nav button svg { transition: transform .35s cubic-bezier(.34, 1.8, .5, 1); }
+  .bottom-nav button.active svg { transform: translateY(-2px) scale(1.18); }
+  .side-panel:not(.admin-panel) { padding-bottom: 110px; }
+  .side-panel:not(.admin-panel) .panel-header .icon-button { display: none; }
+}

@@ -925,6 +925,8 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
   const heroImage = heroImages[store];
   const brandSub = t(isTelegram ? 'tgBrandSub' : 'brandSub');
 
+  const navIndex = settingsOpen ? 3 : ordersOpen ? 1 : screen === 'catalog' ? 0 : -1;
+
   return (
     <div className={`app-shell store-${store}`}>
       <div className="ambient ambient-one" />
@@ -984,7 +986,13 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
         {screen === 'confirmation' && lastOrder && <ConfirmationScreen order={lastOrder} t={t} onDone={resetOrder} />}
       </main>
 
-      <nav className="bottom-nav" aria-label="Primary navigation"><button type="button" className={!ordersOpen && screen === 'catalog' ? 'active' : ''} onClick={() => { setOrdersOpen(false); setScreen('catalog'); }}>{isTelegram ? <Send size={19} /> : <Gem size={19} />}<span>{isTelegram ? t('storeTelegram') : t('diamonds')}</span></button><button type="button" className={ordersOpen ? 'active' : ''} onClick={() => setOrdersOpen(true)}><Package size={19} /><span>{t('orders')}</span></button><button type="button" onClick={() => window.open(TELEGRAM_SUPPORT, '_blank', 'noopener,noreferrer')}><MessageCircle size={19} /><span>{t('support')}</span></button><button type="button" onClick={() => setSettingsOpen(true)}><Settings size={19} /><span>{t('settings')}</span></button></nav>
+      <nav className="bottom-nav" aria-label="Primary navigation">
+        <span className="nav-pill" aria-hidden="true" style={{ transform: `translateX(calc(${Math.max(navIndex, 0)} * (100% + 4px)))`, opacity: navIndex < 0 ? 0 : 1 }} />
+        <button type="button" className={navIndex === 0 ? 'active' : ''} onClick={() => { if (ordersOpen || settingsOpen) { setOrdersOpen(false); setSettingsOpen(false); } else { setScreen('catalog'); } }}>{isTelegram ? <Send size={19} /> : <Gem size={19} />}<span>{isTelegram ? t('storeTelegram') : t('diamonds')}</span></button>
+        <button type="button" className={navIndex === 1 ? 'active' : ''} onClick={() => { setSettingsOpen(false); setOrdersOpen(true); }}><Package size={19} /><span>{t('orders')}</span></button>
+        <button type="button" onClick={() => window.open(TELEGRAM_SUPPORT, '_blank', 'noopener,noreferrer')}><MessageCircle size={19} /><span>{t('support')}</span></button>
+        <button type="button" className={navIndex === 3 ? 'active' : ''} onClick={() => { setOrdersOpen(false); setSettingsOpen(true); }}><Settings size={19} /><span>{t('settings')}</span></button>
+      </nav>
 
       {hasSelection && screen === 'catalog' && <div className="checkout-dock"><div><small>{t('orderSummary')}</small><strong>{selectedItems.length} · {totalLabel}</strong></div><button className="primary-button compact" type="button" onClick={continueFromCatalog}>{t('continue')} <ArrowRight size={16} /></button></div>}
 
