@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronLeft, ImagePlus, MessageCircle, Send, X } from 'lucide-react';
+import { formatClock } from './time';
 import './support.css';
 
 type Lang = 'tj' | 'ru' | 'en';
@@ -90,9 +91,9 @@ function shrink(file: File): Promise<string> {
   });
 }
 
-type Props = { api: string; initData: string; language: Lang; onClose: () => void };
+type Props = { api: string; initData: string; language: Lang; orderId?: string | null; onClose: () => void };
 
-export default function SupportPanel({ api, initData, language, onClose }: Props) {
+export default function SupportPanel({ api, initData, language, orderId, onClose }: Props) {
   const tx = TEXT[language] ?? TEXT.tj;
   const [view, setView] = useState<'home' | 'chat'>('home');
   const [orders, setOrders] = useState<Order[]>([]);
@@ -112,9 +113,14 @@ export default function SupportPanel({ api, initData, language, onClose }: Props
 
   useEffect(() => {
     if (!initData) return;
-    post(api, '/my-orders', { initData }).then((data) => setOrders(data.orders.slice(0, 3))).catch(() => undefined);
+    post(api, '/my-orders', { initData }).then((data) => {
+      setOrders(data.orders.slice(0, 3));
+      // Аз чек омада бошад, чатро бо ҳамон фармоиш мекушоем
+      const target = (data.orders as Order[]).find((o) => o.order_id === orderId);
+      if (target) { setSelected(target); setView('chat'); }
+    }).catch(() => undefined);
     load();
-  }, [api, initData, load]);
+  }, [api, initData, load, orderId]);
 
   useEffect(() => {
     if (view !== 'chat') return;
@@ -203,7 +209,7 @@ export default function SupportPanel({ api, initData, language, onClose }: Props
                   {m.order_id && m.sender === 'user' && <em>{m.order_id}</em>}
                   {m.has_photo ? <em>📎 {tx.photo}</em> : null}
                   {m.text && <span>{m.text}</span>}
-                  <small>{new Date(`${m.created_at.replace(' ', 'T')}Z`).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</small>
+                  <small>{formatClock(m.created_at)}</small>
                 </div>
               ))}
               <div ref={endRef} />

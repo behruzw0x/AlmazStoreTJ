@@ -1,5 +1,7 @@
 import { ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
 import Snow from './Snow';
+import OrdersPanel from './Orders';
+import './orders.css';
 import SupportPanel, { useUnreadSupport } from './Support';
 import UserBadge from './UserBadge';
 import type { ReactNode } from 'react';
@@ -81,6 +83,8 @@ type StoredOrder = {
   status: string;
   date: string;
   store?: StoreId;
+  nickname?: string;
+  payment?: string;
 };
 
 type TelegramWebApp = {
@@ -483,6 +487,8 @@ function App() {
     return (unsafe?.start_param || new URLSearchParams(window.location.search).get('tgWebAppStartParam')) === 'support';
   });
   const supportUnread = useUnreadSupport(ASTJ_API, initData, supportOpen);
+  const [focusOrder, setFocusOrder] = useState<string | null>(null);
+  const [supportOrder, setSupportOrder] = useState<string | null>(null);
   const openSupport = () => { setOrdersOpen(false); setSettingsOpen(false); setSupportOpen(true); };
   const isTelegram = store === 'telegram';
   const category = categoryByStore[store];
@@ -865,6 +871,8 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
       status: 'pending',
       date: date.toISOString(),
       store,
+      nickname: store === 'freefire' ? uidNickname : '',
+      payment: payment || '',
     };
     const payload = {
       ...order,
@@ -989,21 +997,21 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
 
         {screen !== 'catalog' && screen !== 'confirmation' && <OrderScreen screen={screen} store={store} recents={recents[store]} submitting={submitting} t={t} language={language} selectedItems={selectedItems} totalLabel={totalLabel} uid={uid} uidError={uidError} uidChecking={uidChecking} uidNickname={uidNickname} uidCheckError={uidCheckError} uidVerifiedFor={uidVerifiedFor} payment={payment} screenshot={screenshot} imageProcessing={imageProcessing} error={error} setUid={setUid} onBack={stepBack} onUidContinue={continueFromUid} onPaymentSelect={choosePayment} onPaymentContinue={continueFromPayment} onFile={handleFile} onRemoveScreenshot={() => { setScreenshot(null); if (fileInputRef.current) fileInputRef.current.value = ''; }} onSubmit={submitOrder} fileInputRef={fileInputRef} />}
 
-        {screen === 'confirmation' && lastOrder && <ConfirmationScreen order={lastOrder} t={t} onDone={resetOrder} />}
+        {screen === 'confirmation' && lastOrder && <ConfirmationScreen order={lastOrder} t={t} onDone={resetOrder} detailsLabel={language === 'ru' ? 'Подробности заказа' : language === 'en' ? 'Full order details' : 'Маълумоти пурраи фармоиш'} onDetails={() => { setFocusOrder(lastOrder.id); setOrdersOpen(true); }} />}
       </main>
 
       <nav className="bottom-nav" aria-label="Primary navigation">
         <span className="nav-pill" aria-hidden="true" style={{ transform: `translateX(calc(${Math.max(navIndex, 0)} * (100% + 4px)))`, opacity: navIndex < 0 ? 0 : 1 }} />
         <button type="button" className={navIndex === 0 ? 'active' : ''} onClick={() => { if (ordersOpen || settingsOpen || supportOpen) { setOrdersOpen(false); setSettingsOpen(false); setSupportOpen(false); } else { setScreen('catalog'); } }}>{isTelegram ? <Send size={19} /> : <Gem size={19} />}<span>{isTelegram ? t('storeTelegram') : t('diamonds')}</span></button>
-        <button type="button" className={navIndex === 1 ? 'active' : ''} onClick={() => { setSettingsOpen(false); setSupportOpen(false); setOrdersOpen(true); }}><Package size={19} /><span>{t('orders')}</span></button>
+        <button type="button" className={navIndex === 1 ? 'active' : ''} onClick={() => { setSettingsOpen(false); setSupportOpen(false); setFocusOrder(null); setOrdersOpen(true); }}><Package size={19} /><span>{t('orders')}</span></button>
         <button type="button" className={navIndex === 2 ? 'active' : ''} onClick={openSupport}><MessageCircle size={19} />{supportUnread && <i className="nav-dot" />}<span>{t('support')}</span></button>
         <button type="button" className={navIndex === 3 ? 'active' : ''} onClick={() => { setOrdersOpen(false); setSupportOpen(false); setSettingsOpen(true); }}><Settings size={19} /><span>{t('settings')}</span></button>
       </nav>
 
       {hasSelection && screen === 'catalog' && <div className="checkout-dock"><div><small>{t('orderSummary')}</small><strong>{selectedItems.length} · {totalLabel}</strong></div><button className="primary-button compact" type="button" onClick={continueFromCatalog}>{t('continue')} <ArrowRight size={16} /></button></div>}
 
-      {ordersOpen && <OrdersPanel orders={orders} initData={initData} t={t} onClose={() => setOrdersOpen(false)} />}
-      {supportOpen && <SupportPanel api={ASTJ_API} initData={initData} language={language} onClose={() => setSupportOpen(false)} />}
+      {ordersOpen && <OrdersPanel api={ASTJ_API} initData={initData} language={language} orders={orders} focusId={focusOrder} onClose={() => { setOrdersOpen(false); setFocusOrder(null); }} onNewOrder={() => { setOrdersOpen(false); setFocusOrder(null); resetOrder(); }} onProblem={(id) => { setSupportOrder(id); openSupport(); }} />}
+      {supportOpen && <SupportPanel api={ASTJ_API} initData={initData} language={language} orderId={supportOrder} onClose={() => { setSupportOpen(false); setSupportOrder(null); }} />}
       {settingsOpen && <SettingsPanel onSupport={openSupport} language={language} t={t} snowEnabled={snowEnabled} musicEnabled={musicEnabled} openFaq={openFaq} setLanguage={setLanguage} setSnowEnabled={setSnowEnabled} setMusicEnabled={setMusicEnabled} setOpenFaq={setOpenFaq} onClose={() => setSettingsOpen(false)} />}
       {bankOpen && <BankModal t={t} totalLabel={totalLabel} onCopy={copyNumber} onClose={() => setBankOpen(false)} />}
       {adminOpen && isAdmin && <AdminPanel t={t} language={language} initData={initData} catalog={catalog} heroImages={heroImages} onCatalog={applyCatalog} onClose={() => setAdminOpen(false)} />}
@@ -1078,88 +1086,10 @@ function PaymentOption({ method, selected, icon, label, onClick }: PaymentOption
 }
 
 type ConfirmationProps = { order: StoredOrder; t: (key: string) => string; onDone: () => void };
-function ConfirmationScreen({ order, t, onDone }: ConfirmationProps) {
-  return <section className="confirmation"><div className="confirmation-mark"><Check size={38} /></div><p className="eyebrow"><BadgeCheck size={14} /> {t('orderSent')}</p><h1>{t('orderSent')}</h1><p>{t('orderSentHint')}</p><div className="confirmation-card"><div><span>{t('orderId')}</span><strong>{order.id}</strong></div><div><span>{t(order.store === 'telegram' ? 'tgRecipient' : 'playerId')}</span><strong>{order.uid}</strong></div><div><span>{t('total')}</span><strong>{order.price}</strong></div></div><button className="primary-button" type="button" onClick={onDone}>{t('done')} <ArrowRight size={17} /></button></section>;
+function ConfirmationScreen({ order, t, onDone, onDetails, detailsLabel }: ConfirmationProps & { onDetails: () => void; detailsLabel: string }) {
+  return <section className="confirmation"><div className="confirmation-mark"><Check size={38} /></div><h1>{t('orderSent')}</h1><div className="confirmation-card"><div><span>{t('orderId')}</span><strong>{order.id}</strong></div><div><span>{t(order.store === 'telegram' ? 'tgRecipient' : 'playerId')}</span><strong>{order.uid}</strong></div><div><span>{t('total')}</span><strong>{order.price}</strong></div></div><button className="confirmation-details" type="button" onClick={onDetails}>{detailsLabel}</button><button className="primary-button" type="button" onClick={onDone}>{t('done')} <ArrowRight size={17} /></button></section>;
 }
 
-type OrdersPanelProps = { orders: StoredOrder[]; initData: string; t: (key: string) => string; onClose: () => void };
-function OrdersPanel({ orders, initData, t, onClose }: OrdersPanelProps) {
-  const [liveOrders, setLiveOrders] = useState<StoredOrder[]>(orders);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    if (!initData) return;
-    setLoading(true);
-    fetch(`${ASTJ_API}/my-orders`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ initData }),
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        if (data?.success && Array.isArray(data.orders)) {
-          setLiveOrders(
-            data.orders.map((o: Record<string, unknown>) => ({
-              id: String(o.order_id || ''),
-              uid: String(o.uid || ''),
-              pkg: '',
-              pkgName: String(o.package_name || ''),
-              price: `${o.price} ${t('currency')}`,
-              status: String(o.status || 'pending'),
-              date: String(o.created_at || ''),
-              store: o.service_type === 'telegram' ? 'telegram' : 'freefire',
-            }))
-          );
-        }
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, [initData]);
-
-  const getStatusMeta = (status: string) => {
-    if (status === 'completed') return { symbol: '✓', label: 'Иҷро шуд', color: '#22c55e', bg: 'rgba(34, 197, 94, 0.12)', border: 'rgba(34, 197, 94, 0.35)' };
-    if (status === 'rejected') return { symbol: '✕', label: 'Рад шуд', color: '#ef4444', bg: 'rgba(239, 68, 68, 0.12)', border: 'rgba(239, 68, 68, 0.35)' };
-    if (status === 'processing') return { symbol: '◈', label: 'Дар ҳоли иҷро', color: '#38bdf8', bg: 'rgba(56, 189, 248, 0.12)', border: 'rgba(56, 189, 248, 0.35)' };
-    return { symbol: '◌', label: t('pending'), color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.12)', border: 'rgba(245, 158, 11, 0.35)' };
-  };
-
-  return (
-    <div className="overlay">
-      <button className="overlay-backdrop" type="button" onClick={onClose} aria-label={t('close')} />
-      <aside className="side-panel">
-        <div className="panel-header">
-          <div><p className="eyebrow"><Package size={14} /> {t('orders')}</p><h2>{t('orders')}</h2></div>
-          <button className="icon-button" type="button" onClick={onClose} aria-label={t('close')}><X size={18} /></button>
-        </div>
-        {loading && liveOrders.length === 0 ? (
-          <div className="empty-state"><RotateCcw size={28} /><p>Боргузорӣ...</p></div>
-        ) : liveOrders.length === 0 ? (
-          <div className="empty-state"><Package size={34} /><p>{t('noOrders')}</p></div>
-        ) : (
-          <div className="orders-list">
-            {liveOrders.map((order) => {
-              const st = getStatusMeta(order.status);
-              return (
-                <article className="order-history-card" key={`${order.id}-${order.date}`}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                    <strong>{order.id}</strong>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '3px 9px', borderRadius: 999, fontSize: 11.5, fontWeight: 600, color: st.color, background: st.bg, border: `1px solid ${st.border}` }}>
-                      <span>{st.symbol}</span><span>{st.label}</span>
-                    </span>
-                  </div>
-                  <p>{order.pkgName}</p>
-                  <footer><span>{order.uid}</span><strong>{order.price}</strong></footer>
-                  {order.date && <small style={{ display: 'block', marginTop: 6, opacity: 0.65, fontSize: 11 }}>{new Date(order.date).toLocaleString()}</small>}
-                </article>
-              );
-            })}
-          </div>
-        )}
-      </aside>
-    </div>
-  );
-                         }
-              
 type SettingsPanelProps = { language: Language; t: (key: string) => string; snowEnabled: boolean; musicEnabled: boolean; openFaq: number | null; setLanguage: (language: Language) => void; setSnowEnabled: (enabled: boolean) => void; setMusicEnabled: (enabled: boolean) => void; setOpenFaq: (index: number | null) => void; onClose: () => void; onSupport: () => void };
 function SettingsPanel({ onSupport, language, t, snowEnabled, musicEnabled, openFaq, setLanguage, setSnowEnabled, setMusicEnabled, setOpenFaq, onClose }: SettingsPanelProps) {
   const faqs = [{ q: t('faq1'), a: t('faq1a') }, { q: t('faq2'), a: t('faq2a') }, { q: t('faq3'), a: t('faq3a') }];

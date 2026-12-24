@@ -1,0 +1,42 @@
+.receipt-item { width: 100%; text-align: left; color: inherit; font: inherit; cursor: pointer; }
+.receipt-item > span { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.receipt-item em { font-style: normal; font-size: 11px; color: #ffc45c; }
+.receipt-item em.completed { color: #5fe0aa; }
+.receipt-item em.rejected { color: #ff7b7b; }
+.receipt-item em.processing { color: #5cc8ff; }
+.receipt-item small { opacity: .65; }
+.receipt-back { display: flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: #eaf5ff; font-size: 17px; font-weight: 700; cursor: pointer; }
+.receipt { --tone: #4cc4ff; text-align: center; }
+.receipt.completed { --tone: #3fdb9b; }
+.receipt.rejected { --tone: #ff6b6b; }
+.receipt-badge { width: 66px; height: 66px; margin: 0 auto 10px; display: grid; place-items: center; border-radius: 50%; color: var(--tone); border: 2px solid var(--tone); box-shadow: 0 0 28px -4px var(--tone); animation: receipt-pop .5s cubic-bezier(.2, 1.6, .4, 1) both; }
+.receipt h3 { margin: 0; font-size: 20px; }
+.receipt-hint { margin: 6px 0 14px; color: #90a5c6; font-size: 12px; }
+.receipt ol { display: flex; gap: 6px; margin: 0 0 14px; padding: 0; list-style: none; }
+.receipt li { flex: 1; padding-top: 7px; border-top: 4px solid #1e3154; color: #657a9e; font-size: 10px; }
+.receipt li.done { border-color: #3fdb9b; color: #bff0da; }
+.receipt li.now { border-color: #4cc4ff; color: #cdeeff; }
+.ticket { position: relative; padding: 14px 16px; border: 1px solid #2b4570; border-radius: 20px; background: linear-gradient(160deg, #132746, #0c172d); text-align: left; overflow: hidden; }
+.ticket-head { display: flex; align-items: center; gap: 11px; }
+.ticket-head small { display: block; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: #63c8ff; }
+.ticket-head button { margin-left: auto; border: 0; background: none; color: #8fd6ff; cursor: pointer; }
+.ticket-logo { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: linear-gradient(145deg, #e8f6ff, #8fd2ff); color: #0b5bd3; font-weight: 800; }
+.ticket-cut { position: relative; margin: 12px -16px; border-top: 2px dashed #2b4570; }
+.ticket-cut::before, .ticket-cut::after { content: ''; position: absolute; top: -10px; width: 18px; height: 18px; border: 1px solid #2b4570; border-radius: 50%; background: #0a1427; }
+.ticket-cut::before { left: -10px; }
+.ticket-cut::after { right: -10px; }
+.ticket-row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; font-size: 13px; }
+.ticket-row span { flex: none; color: #8197bb; }
+.ticket-row b { text-align: right; overflow-wrap: anywhere; }
+.ticket-total { display: flex; justify-content: space-between; align-items: center; color: #8197bb; }
+.ticket-total b { font-size: 25px; color: #72e8b8; }
+.ticket-stamp { position: absolute; left: 30%; bottom: 8px; padding: 4px 9px; border: 3px double #3fdb9b; border-radius: 9px; color: #3fdb9b; font-size: 12px; font-weight: 800; text-align: center; background: rgba(12, 42, 42, .85); transform: rotate(-12deg); animation: receipt-stamp .45s .25s cubic-bezier(.3, 1.5, .5, 1) both; }
+.ticket-stamp small { display: block; font-size: 8px; }
+.receipt-note { margin: 10px 0 0; font-size: 12px; color: #9fe8c7; }
+.receipt-main { width: 100%; margin-top: 14px; padding: 13px; border: 0; border-radius: 14px; background: linear-gradient(100deg, #35c4ff, #3b76ff 60%, #8a63ff); color: #fff; font-weight: 700; cursor: pointer; }
+.receipt-actions { display: flex; gap: 8px; margin-top: 8px; }
+.receipt-actions button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px; border: 1px solid #27406a; border-radius: 12px; background: none; color: #a9d8ff; font-size: 12px; cursor: pointer; }
+.confirmation .confirmation-details { display: flex; justify-content: center; margin: 0 auto 10px; padding: 12px 18px; border: 1px solid #2f5288; border-radius: 13px; background: rgba(30, 62, 112, .45); color: #bfe4ff; font-weight: 700; cursor: pointer; }
+.confirmation h1 { margin-top: 14px; font-size: clamp(27px, 8vw, 40px); line-height: 1.15; }
+@keyframes receipt-pop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes receipt-stamp { from { transform: rotate(-12deg) scale(2.4); opacity: 0; } to { transform: rotate(-12deg); opacity: 1; } }
