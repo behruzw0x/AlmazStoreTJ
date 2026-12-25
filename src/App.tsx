@@ -748,6 +748,7 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
 
     setUidError('');
     setError('');
+    let quoted = total;
     try {
       const qRes = await fetch(`${ASTJ_API}/api/quote-price`, {
         method: 'POST',
@@ -757,13 +758,57 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
       const qData = await qRes.json().catch(() => null);
       if (qData?.ok && typeof qData.price === 'number') {
         setPayableTotal(qData.price);
+        quoted = qData.price;
       } else {
         setPayableTotal(total);
       }
     } catch {
       setPayableTotal(total);
     }
+    if (!(await saveDraftOrder(quoted))) {
+      setError('Фармоиш сабт нашуд. Барномаро аз нав кушоед ва боз кӯшиш кунед. Ҳоло пул нафиристед.');
+      setUidError('Фармоиш сабт нашуд. Барномаро аз нав кушоед ва боз кӯшиш кунед. Ҳоло пул нафиристед.');
+      return;
+    }
     setScreen('payment');
+  };
+
+  // Сабти пешакии фармоиш дар D1, то вақте пул мерасад, Worker онро дарҳол шиносад
+  const saveDraftOrder = async (price: number, method?: PaymentMethod, orderId: string = draftOrderId || nextOrderId(new Date(), store)): Promise<boolean> => {
+    setDraftOrderId(orderId);
+    if (!initData || authStatus !== 'ready') return false;
+    const recipient = isTelegram ? normalizeUsername(uid) : uid.trim();
+    try {
+      const response = await fetch(`${ASTJ_API}/orders`, {
+        method: 'POST',
+        keepalive: true,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          initData,
+          order: {
+            id: orderId,
+            uid: isTelegram ? `@${recipient}` : recipient,
+            pkg: selectedItems.map(({ product }) => product.key).join(','),
+            pkgName: selectedItems.map(({ product, quantity }) => `${product.name[language]} × ${quantity}`).join(', '),
+            price: money(price),
+            payment: method,
+            service_type: store,
+            recipient_type: isTelegram ? 'username' : 'uid',
+            ...(isTelegram ? { recipient_username: recipient } : {}),
+            items: selectedItems.map(({ product, quantity }) => ({ key: product.key, qty: quantity })),
+            lang: language,
+          },
+          screenshot: '',
+        }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result?.success) return false;
+      // Фармоиши пештара аллакай иҷро/рад шудааст: бо рақами нав месозем
+      if (result.status !== 'pending') return saveDraftOrder(price, method, nextOrderId(new Date(), store));
+      return true;
+    } catch {
+      return false;
+    }
   };
 
   const openPaymentLink = (url: string): void => {
@@ -779,33 +824,8 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
   setPayment(method);
   setError('');
 
-  // Сабти пешакии фармоиш дар D1, то вақте пул мерасад, Worker онро дарҳол шиносад
-  const orderId = draftOrderId || nextOrderId(new Date(), store);
-  if (!draftOrderId) setDraftOrderId(orderId);
-
-  const recipient = isTelegram ? normalizeUsername(uid) : uid.trim();
-  if (initData && authStatus === 'ready') {
-    void fetch(`${ASTJ_API}/orders`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        initData,
-        order: {
-          id: orderId,
-          uid: isTelegram ? `@${recipient}` : recipient,
-          pkg: selectedItems.map(({ product }) => product.key).join(','),
-          pkgName: selectedItems.map(({ product, quantity }) => `${product.name[language]} × ${quantity}`).join(', '),
-          price: totalLabel,
-          service_type: store,
-          recipient_type: isTelegram ? 'username' : 'uid',
-          ...(isTelegram ? { recipient_username: recipient } : {}),
-          items: selectedItems.map(({ product, quantity }) => ({ key: product.key, qty: quantity })),
-          lang: language,
-        },
-        screenshot: '',
-      }),
-    }).catch(() => {});
-  }
+  // Навсозии фармоиш (вақт ва усули пардохт); keepalive: ҳатто агар барнома пӯшида шавад, дархост меравад
+  void saveDraftOrder(effectiveTotal, method);
 
   if (method === 'alif') {
       openPaymentLink(`https://alifmobi.page.link/providers?id=124&amount=${money(effectiveTotal)}&account=800076063`);

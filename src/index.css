@@ -160,6 +160,7 @@ a { color: inherit; text-decoration: none; }
 .payment-icon { display: grid; place-items: center; width: 45px; height: 45px; overflow: hidden; border-radius: 12px; background: #fff; color: #75cfff; }
 .payment-icon img { width: 100%; height: 100%; object-fit: cover; }
 .payment-other .payment-icon { background: rgba(73, 154, 255, .14); }
+.payment-alif .payment-icon, .payment-dc .payment-icon { background: transparent; }
 .payment-option > span:nth-child(2) { flex: 1; }
 .payment-check { display: grid; place-items: center; color: #78879e; }
 .payment-option.selected .payment-check { color: #6dd1ff; }
