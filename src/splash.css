@@ -1,5 +1,5 @@
 .splash { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; background: linear-gradient(135deg, transparent 0 22%, rgba(30, 110, 255, .09) 22% 30%, transparent 30% 70%, rgba(30, 110, 255, .09) 70% 78%, transparent 78%), radial-gradient(circle at 50% 46%, #0b2d6e 0%, #06153a 42%, #020716 100%); }
-.splash-stage { position: relative; width: min(74vw, 310px); aspect-ratio: 1; display: grid; place-items: center; }
+.splash-stage { position: relative; width: min(60vw, 250px); aspect-ratio: 1; display: grid; place-items: center; }
 .splash-glow, .splash-ring, .splash-shard, .splash-logo, .splash-line { opacity: 0; }
 .splash-glow { position: absolute; inset: -35%; border-radius: 50%; background: radial-gradient(circle, rgba(88, 203, 255, .55), rgba(63, 120, 255, .18) 42%, transparent 68%); }
 .splash-ring { position: absolute; inset: 8%; border-radius: 50%; border: 2px solid rgba(70, 160, 255, .9); }
@@ -8,7 +8,7 @@
 .splash-logo { position: relative; width: 100%; height: 100%; }
 .splash-logo img { width: 100%; height: 100%; object-fit: contain; }
 .splash-shine { position: absolute; inset: 0; background: linear-gradient(112deg, transparent 38%, rgba(255, 255, 255, .95) 50%, transparent 62%) no-repeat; background-size: 280% 100%; background-position: 120% 0; border-radius: 50%; -webkit-mask-size: contain; mask-size: contain; -webkit-mask-position: center; mask-position: center; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
-.splash-line { margin-top: 36px; width: 180px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, transparent, #7fdcff, #fff, #7fdcff, transparent); }
+.splash-line { margin-top: 16px; width: 180px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, transparent, #7fdcff, #fff, #7fdcff, transparent); }
 
 .splash-play { animation: splash-out .3s ease-in 2.7s forwards; }
 .splash-play .splash-shard { animation: splash-shard .95s cubic-bezier(.45, 0, .7, .5) both; }
@@ -38,3 +38,11 @@
   .splash-play .splash-shard, .splash-play .splash-ring, .splash-play .splash-shine { animation: none; }
 }
 @keyframes splash-fade { to { opacity: 0; visibility: hidden; } }
+
+.splash-name { margin-top: 34px; font-family: 'Unbounded', sans-serif; font-weight: 800; font-size: clamp(22px, 7vw, 32px); color: #fff; white-space: nowrap; }
+.splash-name span { display: inline-block; opacity: 0; will-change: transform, opacity; }
+.splash-name .splash-store { color: #63cbff; }
+.splash-name .splash-tj { font-size: .55em; vertical-align: super; color: #bfeaff; }
+.splash-play .splash-name span { animation: splash-letter .6s cubic-bezier(.2, 1.6, .4, 1) forwards; }
+@keyframes splash-letter { from { opacity: 0; transform: translateY(20px) scale(.6); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .splash-play .splash-name span { animation: none; opacity: 1; } }
