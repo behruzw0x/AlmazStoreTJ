@@ -265,3 +265,84 @@ export const extraTranslations: Record<Language, Record<string, string>> = {
     adminErrForbidden: 'Access denied',
   },
 };
+
+// ASTJ Agent — пуштибонии зеҳни сунъӣ (Support.tsx / AgentChat.tsx)
+export type AgentText = {
+  cardSub: string; cardCta: string; status: string; counter: string; heroTitle: string;
+  features: string[]; presets: string[]; write: string; thinking: string;
+  limitReached: string; connect: string; connectShort: string; connected: string;
+  operatorBanner: string; operatorSub: string; backToAgent: string; operatorChat: string;
+  unavailable: string; fail: string; blocked: string; disclaimer: string;
+};
+
+export const agentText: Record<Language, AgentText> = {
+  tj: {
+    cardSub: 'Ёрдамчии ҳушманди AlmazStoreTJ',
+    cardCta: 'Савол диҳед',
+    status: 'Зеҳни сунъӣ',
+    counter: 'Саволҳои имрӯза',
+    heroTitle: 'Ёрдамчии ҳушманди AlmazStoreTJ',
+    features: ['Ҷавоби фаврӣ оид ба фармоишҳо, нарх ва пардохт', 'То 5 савол дар як рӯз'],
+    presets: ['Чаро нарх чанд дирам зиёд шуд?', 'Фармоишам кай меояд?', 'Чӣ тавр пардохт кунам?'],
+    write: 'Саволатонро нависед…',
+    thinking: 'ASTJ Agent менависад',
+    limitReached: 'Лимити рӯзонаи шумо (5/5) барои ASTJ Agent ба охир расид. Лимит соати 00:00 барқарор мешавад. Агар мушкили шумо ҳанӯз ҳал нашуда бошад, тугмаи "Пайвастшавӣ ба оператор"-ро пахш кунед.',
+    connect: 'Пайвастшавӣ ба оператор',
+    connectShort: 'Оператор',
+    connected: 'Шумо ба оператор пайваст шудед. Аз ин пас паёмҳои шумо бевосита ба оператор фиристода мешаванд',
+    operatorBanner: 'Шумо бо Оператор дар алоқаед',
+    operatorSub: 'Паём, расм ё чек фиристед',
+    backToAgent: 'ASTJ Agent',
+    operatorChat: 'Чат бо оператор',
+    unavailable: 'ASTJ Agent ҳоло дастрас нест. Баъдтар кӯшиш кунед ё ба оператор пайваст шавед. Савол аз лимит кам нашуд.',
+    fail: 'Фиристода нашуд. Боз кӯшиш кунед.',
+    blocked: 'Дастрасӣ манъ аст.',
+    disclaimer: 'ASTJ Agent метавонад хато кунад. Паролу кодҳоро нанависед.',
+  },
+  ru: {
+    cardSub: 'Умный помощник AlmazStoreTJ',
+    cardCta: 'Задать вопрос',
+    status: 'Искусственный интеллект',
+    counter: 'Вопросы за сегодня',
+    heroTitle: 'Умный помощник AlmazStoreTJ',
+    features: ['Мгновенные ответы о заказах, ценах и оплате', 'До 5 вопросов в день'],
+    presets: ['Почему цена выросла на несколько дирамов?', 'Когда придёт мой заказ?', 'Как оплатить?'],
+    write: 'Напишите вопрос…',
+    thinking: 'ASTJ Agent печатает',
+    limitReached: 'Ваш дневной лимит (5/5) для ASTJ Agent исчерпан. Лимит восстановится в 00:00. Если проблема ещё не решена, нажмите кнопку «Связаться с оператором».',
+    connect: 'Связаться с оператором',
+    connectShort: 'Оператор',
+    connected: 'Вы подключены к оператору. Теперь ваши сообщения отправляются напрямую оператору',
+    operatorBanner: 'Вы на связи с Оператором',
+    operatorSub: 'Отправьте сообщение, фото или чек',
+    backToAgent: 'ASTJ Agent',
+    operatorChat: 'Чат с оператором',
+    unavailable: 'ASTJ Agent сейчас недоступен. Попробуйте позже или свяжитесь с оператором. Вопрос не списан из лимита.',
+    fail: 'Не отправлено. Попробуйте ещё раз.',
+    blocked: 'Доступ запрещён.',
+    disclaimer: 'ASTJ Agent может ошибаться. Не пишите пароли и коды.',
+  },
+  en: {
+    cardSub: 'Smart assistant of AlmazStoreTJ',
+    cardCta: 'Ask a question',
+    status: 'Artificial intelligence',
+    counter: 'Questions today',
+    heroTitle: 'Smart assistant of AlmazStoreTJ',
+    features: ['Instant answers about orders, prices and payment', 'Up to 5 questions a day'],
+    presets: ['Why did the price go up by a few dirams?', 'When will my order arrive?', 'How do I pay?'],
+    write: 'Type your question…',
+    thinking: 'ASTJ Agent is typing',
+    limitReached: 'You have used your daily limit (5/5) for ASTJ Agent. It resets at 00:00. If your problem is still not solved, tap "Connect to operator".',
+    connect: 'Connect to operator',
+    connectShort: 'Operator',
+    connected: 'You are connected to an operator. From now on your messages go directly to the operator',
+    operatorBanner: 'You are talking to an Operator',
+    operatorSub: 'Send a message, photo or receipt',
+    backToAgent: 'ASTJ Agent',
+    operatorChat: 'Operator chat',
+    unavailable: 'ASTJ Agent is unavailable right now. Try later or connect to an operator. The question was not counted.',
+    fail: 'Not sent. Please try again.',
+    blocked: 'Access denied.',
+    disclaimer: 'ASTJ Agent can make mistakes. Never share passwords or codes.',
+  },
+};

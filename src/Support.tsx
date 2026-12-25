@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronDown, ChevronLeft, ImagePlus, MessageCircle, Send, X } from 'lucide-react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { ChevronDown, ChevronLeft, Headset, ImagePlus, MessageCircle, Send, Sparkles, X } from 'lucide-react';
+import AgentChat, { AgentCard, EMPTY_AGENT, agentPost, toAgentState, type AgentState } from './AgentChat';
+import { agentText } from './translations.extra';
 import { formatClock } from './time';
 import './support.css';
 
@@ -12,7 +14,7 @@ const SEEN_KEY = 'astj-support-seen';
 const TEXT = {
   tj: {
     title: 'Пуштибонӣ', eyebrow: 'Маркази пуштибонӣ', hello: 'Чӣ тавр кӯмак кунем?', recent: 'Фармоишҳои охирин', noOrders: 'Ҳоло фармоиш надоред',
-    problem: 'Мушкил дорам', faq: 'Муҳим', ask: 'Саволи дигар — навиштан', openChat: 'Чати пуштибонӣ', write: 'Паём нависед…', toOperator: 'Навиштан ба оператор',
+    problem: 'Мушкил дорам', faq: 'Муҳим', openChat: 'Чати пуштибонӣ', write: 'Паём нависед…', toOperator: 'Навиштан ба оператор',
     photo: 'Скриншот', empty: 'Саволатонро нависед. Ҷавоб ҳамин ҷо меояд.', offline: 'Барои чат аппро аз дохили Telegram кушоед.', fail: 'Фиристода нашуд. Боз кӯшиш кунед.',
     steps: ['Фармоиш сабт шуд', 'Санҷиши пардохт', 'Иҷрои фармоиш'], done: 'Иҷро шуд', pending: 'Дар интизорӣ', processing: 'Дар ҳоли иҷро', rejected: 'Рад шуд',
     faqs: [
@@ -23,7 +25,7 @@ const TEXT = {
   },
   ru: {
     title: 'Поддержка', eyebrow: 'Центр поддержки', hello: 'Чем помочь?', recent: 'Последние заказы', noOrders: 'Заказов пока нет',
-    problem: 'Есть проблема', faq: 'Важное', ask: 'Другой вопрос — написать', openChat: 'Чат поддержки', write: 'Напишите сообщение…', toOperator: 'Написать оператору',
+    problem: 'Есть проблема', faq: 'Важное', openChat: 'Чат поддержки', write: 'Напишите сообщение…', toOperator: 'Написать оператору',
     photo: 'Скриншот', empty: 'Напишите вопрос. Ответ придёт сюда.', offline: 'Для чата откройте приложение из Telegram.', fail: 'Не отправлено. Попробуйте ещё раз.',
     steps: ['Заказ создан', 'Проверка оплаты', 'Выполнение заказа'], done: 'Выполнен', pending: 'Ожидает', processing: 'Выполняется', rejected: 'Отклонён',
     faqs: [
@@ -34,7 +36,7 @@ const TEXT = {
   },
   en: {
     title: 'Support', eyebrow: 'Support center', hello: 'How can we help?', recent: 'Recent orders', noOrders: 'No orders yet',
-    problem: 'I have a problem', faq: 'Important', ask: 'Another question — write to us', openChat: 'Support chat', write: 'Write a message…', toOperator: 'Message an operator',
+    problem: 'I have a problem', faq: 'Important', openChat: 'Support chat', write: 'Write a message…', toOperator: 'Message an operator',
     photo: 'Screenshot', empty: 'Ask your question. The reply arrives here.', offline: 'Open the app from Telegram to chat.', fail: 'Not sent. Please try again.',
     steps: ['Order created', 'Payment check', 'Order delivery'], done: 'Completed', pending: 'Pending', processing: 'Processing', rejected: 'Rejected',
     faqs: [
@@ -95,7 +97,9 @@ type Props = { api: string; initData: string; language: Lang; orderId?: string |
 
 export default function SupportPanel({ api, initData, language, orderId, onClose }: Props) {
   const tx = TEXT[language] ?? TEXT.tj;
-  const [view, setView] = useState<'home' | 'chat'>('home');
+  const ax = agentText[language] ?? agentText.tj;
+  const [view, setView] = useState<'home' | 'chat' | 'agent'>('home');
+  const [agent, setAgent] = useState<AgentState>(EMPTY_AGENT);
   const [orders, setOrders] = useState<Order[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
   const [selected, setSelected] = useState<Order | null>(null);
@@ -123,6 +127,11 @@ export default function SupportPanel({ api, initData, language, orderId, onClose
   }, [api, initData, load, orderId]);
 
   useEffect(() => {
+    if (!initData) return;
+    agentPost(api, 'state', { initData }).then((data) => { if (data.success) setAgent(toAgentState(data)); }).catch(() => undefined);
+  }, [api, initData]);
+
+  useEffect(() => {
     if (view !== 'chat') return;
     const timer = window.setInterval(load, 5000);
     return () => window.clearInterval(timer);
@@ -132,10 +141,28 @@ export default function SupportPanel({ api, initData, language, orderId, onClose
     if (view !== 'chat') return;
     saveSeen(Math.max(readSeen(), lastAdminId(messages)));
     endRef.current?.scrollIntoView({ block: 'end' });
-  }, [view, messages.length]);
+  }, [view, messages.length, agent.operator_since]);
 
   const statusName = (status: string) => status === 'completed' ? tx.done : status === 'rejected' ? tx.rejected : status === 'processing' ? tx.processing : tx.pending;
   const openChat = (order: Order | null) => { setSelected(order); setView('chat'); setError(''); };
+
+  // Реҷаи чат: Оператор ё ASTJ Agent (дар сервер нигоҳ дошта мешавад)
+  const switchMode = async (mode: 'agent' | 'operator') => {
+    setView(mode === 'operator' ? 'chat' : 'agent');
+    setError('');
+    if (mode === 'agent') setSelected(null);
+    if (!initData) return;
+    try {
+      const data = await agentPost(api, 'mode', { initData, mode });
+      if (data.success) setAgent(toAgentState(data));
+    } catch { setError(tx.fail); }
+  };
+  const openAgent = () => (agent.mode === 'operator' ? openChat(null) : setView('agent'));
+
+  // Паёми «ба оператор пайваст шудед» дар ҳамон ҷойи таърихи чат меистад
+  const since = agent.operator_since;
+  const noteAt = since ? messages.filter((m) => m.created_at < since).length : -1;
+  const note = <p className="operator-note">{ax.connected}</p>;
 
   const pick = async (file?: File) => {
     if (!file) return;
@@ -165,6 +192,10 @@ export default function SupportPanel({ api, initData, language, orderId, onClose
     <div className="overlay">
       <button className="overlay-backdrop" type="button" onClick={onClose} aria-label={tx.title} />
       <aside className="side-panel support-panel">
+        {view === 'agent' ? (
+          <AgentChat api={api} initData={initData} language={language} tx={ax} offline={tx.offline} state={agent} onState={setAgent}
+            onBack={() => setView('home')} onClose={onClose} onOperator={() => void switchMode('operator')} />
+        ) : (<>
         <div className="panel-header">
           {view === 'chat'
             ? <button className="support-back" type="button" onClick={() => setView('home')}><ChevronLeft size={20} /> {tx.openChat}</button>
@@ -174,6 +205,10 @@ export default function SupportPanel({ api, initData, language, orderId, onClose
 
         {view === 'home' ? (
           <div className="support-home">
+            <AgentCard tx={ax} onClick={openAgent} />
+            {(messages.length > 0 || agent.mode === 'operator') && (
+              <button className="agent-operator-link" type="button" onClick={() => openChat(null)}><Headset size={15} /> {ax.operatorChat}</button>
+            )}
             <h3>{tx.recent}</h3>
             {orders.length === 0 && <p className="support-muted">{initData ? tx.noOrders : tx.offline}</p>}
             {orders.map((order, index) => (
@@ -190,10 +225,14 @@ export default function SupportPanel({ api, initData, language, orderId, onClose
                 {openFaq === index && <p>{answer}</p>}
               </div>
             ))}
-            <button className="support-cta" type="button" onClick={() => openChat(null)}><MessageCircle size={17} /> {tx.ask}</button>
           </div>
         ) : (
           <div className="support-chat">
+            <div className="operator-banner">
+              <Headset size={20} />
+              <div><strong>{ax.operatorBanner}</strong><small>{ax.operatorSub}</small></div>
+              <button type="button" onClick={() => void switchMode('agent')}><Sparkles size={13} /> {ax.backToAgent}</button>
+            </div>
             {selected && (
               <div className="support-pin">
                 <strong>{selected.order_id} · {selected.package_name}</strong>
@@ -204,13 +243,17 @@ export default function SupportPanel({ api, initData, language, orderId, onClose
             )}
             <div className="support-messages">
               {messages.length === 0 && <p className="support-muted">{initData ? tx.empty : tx.offline}</p>}
-              {messages.map((m) => (
-                <div key={m.id} className={`support-msg ${m.sender}`}>
+              {noteAt === 0 && note}
+              {messages.map((m, index) => (
+                <Fragment key={m.id}>
+                <div className={`support-msg ${m.sender}`}>
                   {m.order_id && m.sender === 'user' && <em>{m.order_id}</em>}
                   {m.has_photo ? <em>📎 {tx.photo}</em> : null}
                   {m.text && <span>{m.text}</span>}
                   <small>{formatClock(m.created_at)}</small>
                 </div>
+                {noteAt === index + 1 && note}
+                </Fragment>
               ))}
               <div ref={endRef} />
             </div>
@@ -225,6 +268,7 @@ export default function SupportPanel({ api, initData, language, orderId, onClose
             </div>
           </div>
         )}
+        </>)}
       </aside>
     </div>
   );
