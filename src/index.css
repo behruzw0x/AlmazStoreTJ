@@ -160,7 +160,6 @@ a { color: inherit; text-decoration: none; }
 .payment-icon { display: grid; place-items: center; width: 45px; height: 45px; overflow: hidden; border-radius: 12px; background: #fff; color: #75cfff; }
 .payment-icon img { width: 100%; height: 100%; object-fit: cover; }
 .payment-other .payment-icon { background: rgba(73, 154, 255, .14); }
-.payment-alif .payment-icon, .payment-dc .payment-icon { background: transparent; }
 .payment-option > span:nth-child(2) { flex: 1; }
 .payment-check { display: grid; place-items: center; color: #78879e; }
 .payment-option.selected .payment-check { color: #6dd1ff; }
@@ -455,3 +454,6 @@ label.primary-button, label.ghost-button { cursor: pointer; }
   .side-panel:not(.admin-panel) .panel-header .icon-button { display: none; }
 }
 .settings-support { display: flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+
+/* Ҳангоми нигоҳ доштани расм менюи «Загрузка / Копировать ссылку» набарояд */
+img { pointer-events: none; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; -webkit-touch-callout: none; }
