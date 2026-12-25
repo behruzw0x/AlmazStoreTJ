@@ -51,3 +51,6 @@
 .confirmation h1 { margin-top: 14px; font-size: clamp(27px, 8vw, 40px); line-height: 1.15; }
 @keyframes receipt-pop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes receipt-stamp { from { transform: rotate(-12deg) scale(2.4); opacity: 0; } to { transform: rotate(-12deg); opacity: 1; } }
+
+/* Класси умумии .processing (index.css) чекро вайрон мекард */
+.receipt.processing { display: block; margin: 0; color: inherit; font-size: inherit; }
