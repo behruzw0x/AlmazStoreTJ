@@ -26,7 +26,9 @@ export default function Splash() {
   useEffect(() => {
     if (!ready) return;
     const timer = window.setTimeout(() => setDone(true), DURATION);
-    return () => window.clearTimeout(timer);
+    // Экран аз 2.7s нопадид мешавад: ҳамон вақт аниматсияи экрани асосӣ оғоз меёбад
+    const reveal = window.setTimeout(() => document.body.classList.add('app-revealed'), 2700);
+    return () => { window.clearTimeout(timer); window.clearTimeout(reveal); };
   }, [ready]);
 
   // Интизор мешавем, ки расм омода шавад ва экран як бор кашида шавад, баъд оғоз мекунем.

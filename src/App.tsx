@@ -25,6 +25,7 @@ import {
   Crown,
   Gem,
   Headphones,
+  House,
   Info,
   Languages,
   Coins,
@@ -470,7 +471,8 @@ function App() {
   const [recents, setRecents] = useState<Record<StoreId, string[]>>(() => ({ freefire: readRecents('freefire'), pubg: readRecents('pubg'), telegram: readRecents('telegram') }));
   const [isAdmin, setIsAdmin] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
+  // Апп бо менюи мағозаҳо (экрани асосӣ) кушода мешавад
+  const [menuOpen, setMenuOpen] = useState(true);
   const [screen, setScreen] = useState<Screen>('catalog');
   const [uidError, setUidError] = useState('');
   const [uidChecking, setUidChecking] = useState(false);
@@ -945,7 +947,7 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
       </header>
 
       <main className="main-content">
-        {menuOpen && <StoreMenu current={store} t={t} onSelect={enterStore} />}
+        {menuOpen && <StoreMenu t={t} onSelect={enterStore} />}
         {!menuOpen && screen === 'catalog' && <>
           <section className="hero-section" key={`hero-${store}`}>
             <div className="hero-copy">
@@ -992,7 +994,7 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
 
       <nav className="bottom-nav" aria-label="Primary navigation">
         <span className="nav-pill" aria-hidden="true" style={{ transform: `translateX(calc(${Math.max(navIndex, 0)} * (100% + 4px)))`, opacity: navIndex < 0 ? 0 : 1 }} />
-        <button type="button" className={navIndex === 0 ? 'active' : ''} onClick={() => { if (ordersOpen || settingsOpen || supportOpen) { setOrdersOpen(false); setSettingsOpen(false); setSupportOpen(false); } else { setMenuOpen(false); setScreen('catalog'); } }}>{isTelegram ? <Send size={19} /> : isPubg ? <Coins size={19} /> : <Gem size={19} />}<span>{isTelegram ? STORE_LABELS.telegram : isPubg ? 'UC' : t('diamonds')}</span></button>
+        <button type="button" className={navIndex === 0 ? 'active' : ''} onClick={() => { if (ordersOpen || settingsOpen || supportOpen) { setOrdersOpen(false); setSettingsOpen(false); setSupportOpen(false); } else { setMenuOpen(false); setScreen('catalog'); } }}>{menuOpen ? <House size={19} /> : isTelegram ? <Send size={19} /> : isPubg ? <Coins size={19} /> : <Gem size={19} />}<span>{menuOpen ? t('home') : isTelegram ? STORE_LABELS.telegram : isPubg ? 'UC' : t('diamonds')}</span></button>
         <button type="button" className={navIndex === 1 ? 'active' : ''} onClick={() => { setSettingsOpen(false); setSupportOpen(false); setFocusOrder(null); setOrdersOpen(true); }}><Package size={19} /><span>{t('orders')}</span></button>
         <button type="button" className={navIndex === 2 ? 'active' : ''} onClick={openSupport}><MessageCircle size={19} />{supportUnread && <i className="nav-dot" />}<span>{t('support')}</span></button>
         <button type="button" className={navIndex === 3 ? 'active' : ''} onClick={() => { setOrdersOpen(false); setSupportOpen(false); setSettingsOpen(true); }}><Settings size={19} /><span>{t('settings')}</span></button>

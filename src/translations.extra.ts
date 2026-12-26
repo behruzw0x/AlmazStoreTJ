@@ -4,6 +4,7 @@ import type { Language } from './catalog';
 
 export const extraTranslations: Record<Language, Record<string, string>> = {
   tj: {
+    home: 'Асосӣ',
     changeStore: "Ивази мағоза",
     chooseStore: "Мағозаро интихоб кунед",
     storeFreefireSub: "Алмосҳо · Ваучерҳо · Level Up Pass",
@@ -113,6 +114,7 @@ export const extraTranslations: Record<Language, Record<string, string>> = {
     adminErrForbidden: 'Дастрасӣ манъ аст',
   },
   ru: {
+    home: 'Главная',
     changeStore: "Сменить магазин",
     chooseStore: "Выберите магазин",
     storeFreefireSub: "Алмазы · Ваучеры · Level Up Pass",
@@ -222,6 +224,7 @@ export const extraTranslations: Record<Language, Record<string, string>> = {
     adminErrForbidden: 'Доступ запрещён',
   },
   en: {
+    home: 'Home',
     changeStore: "Switch store",
     chooseStore: "Choose a store",
     storeFreefireSub: "Diamonds · Vouchers · Level Up Pass",
