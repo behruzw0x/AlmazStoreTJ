@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Snow from './Snow';
+import StarAmount, { STAR_KEY, STAR_RATE, customStarsProduct, isStarAmount, starError, starsInPack } from './StarAmount';
 import OrdersPanel from './Orders';
 import ReviewModal from './ReviewModal';
 import type { OrderView } from './Orders';
@@ -451,6 +452,9 @@ function App() {
   const [catalog, setCatalog] = useState<Product[]>(DEFAULT_PRODUCTS);
   const [heroImages, setHeroImages] = useState<HeroImages>({ freefire: null, telegram: null });
   const [categoryByStore, setCategoryByStore] = useState<Record<StoreId, string>>({ freefire: 'diamonds', telegram: 'stars' });
+  // null — миқдор аз бастаҳои интихобшуда меояд; матн — муштарӣ худаш навиштааст
+  const [customStars, setCustomStars] = useState<string | null>(null);
+  const [starRate, setStarRate] = useState(STAR_RATE);
   const [selectionByStore, setSelectionByStore] = useState<Record<StoreId, Record<string, number>>>({ freefire: {}, telegram: {} });
   const [recipientByStore, setRecipientByStore] = useState<Record<StoreId, string>>({ freefire: '', telegram: '' });
   const [recents, setRecents] = useState<Record<StoreId, string[]>>(() => ({ freefire: readRecents('freefire'), telegram: readRecents('telegram') }));
@@ -508,6 +512,7 @@ function App() {
   const setCategory = (value: string): void => setCategoryByStore((current) => ({ ...current, [store]: value }));
 
   const applyCatalog = (payload: CatalogPayload): void => {
+    if (payload.starRate) setStarRate(payload.starRate);
     setCatalog(payload.products);
     setHeroImages(payload.hero);
   };
@@ -664,11 +669,25 @@ function App() {
   const storeProducts = useMemo(() => catalog.filter((product) => product.store === store).sort((a, b) => a.sort - b.sort), [catalog, store]);
   const categories = STORE_CATEGORIES[store];
 
-  const selectedItems = useMemo(() => storeProducts
+  let selectedItems = useMemo(() => storeProducts
     .filter((product) => (selection[product.key] ?? 0) > 0)
     .map((product) => ({ product, quantity: selection[product.key] ?? 1 })), [storeProducts, selection]);
 
-  const total = useMemo(() => orderTotal(selectedItems), [selectedItems]);
+  const typedStars = isTelegram && customStars !== null ? Number(customStars) : null;
+  if (typedStars !== null && isStarAmount(typedStars)) selectedItems = [{ product: customStarsProduct(typedStars, starRate), quantity: 1 }, ...selectedItems];
+  const starLines = selectedItems.filter(({ product }) => product.category === 'stars');
+  const starSum = starLines.reduce((sum, { product, quantity }) => sum + starsInPack(product) * quantity, 0);
+  const starValue = customStars ?? (starSum ? String(starSum) : '');
+  // Нархи бастаҳо аз каталог; миқдори дастнавиш аз рӯи курс
+  const starTotal = orderTotal(starLines);
+  const onStarAmount = (value: string): void => {
+    setCustomStars(value);
+    setSelectionByStore((current) => ({
+      ...current,
+      telegram: Object.fromEntries(Object.entries(current.telegram).filter(([key]) => storeProducts.find((item) => item.key === key)?.category !== 'stars')),
+    }));
+  };
+  const total = orderTotal(selectedItems);
   const hasSelection = selectedItems.length > 0;
   const currentCategoryProducts = storeProducts.filter((product) => product.category === category);
   const effectiveTotal = payableTotal ?? total;
@@ -680,12 +699,15 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
   };
 
   const setSelectionForProduct = (key: string, nextQuantity: number): void => {
+    // Пахши бастаи Stars миқдори дастнавишро иваз мекунад
+    if (storeProducts.find((item) => item.key === key)?.category === 'stars') setCustomStars(null);
     setSelectionByStore((current) => ({ ...current, [store]: applySelection(storeProducts, current[store], key, nextQuantity) }));
   };
 
   const switchStore = (): void => {
     setStore((current) => (current === 'freefire' ? 'telegram' : 'freefire'));
     setPayableTotal(null);
+    setCustomStars(null);
     setPayment(null);
     setError('');
     setUidError('');
@@ -697,6 +719,10 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
   };
 
     const continueFromCatalog = (): void => {
+    if (isTelegram && customStars && !isStarAmount(Number(customStars))) {
+      showToast(starError(language));
+      return;
+    }
     if (!hasSelection) {
       showToast(t('noSelection'));
       return;
@@ -799,7 +825,7 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
             ...(isTelegram ? { recipient_username: recipient } : {}),
             nickname: isTelegram ? '' : uidNickname,
             // The server prices these items itself from its own catalog.
-            items: selectedItems.map(({ product, quantity }) => ({ key: product.key, qty: quantity })),
+            items: selectedItems.map(({ product, quantity }) => ({ key: product.key, qty: product.key === STAR_KEY ? Number(customStars) : quantity })),
           },
         }),
       });
@@ -823,7 +849,7 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
         // Telegram orders keep "@username" in the legacy uid field so older parts of the backend keep working.
         uid: isTelegram ? `@${recipient}` : recipient,
         pkg: selectedItems.map(({ product }) => product.key).join(','),
-        pkgName: selectedItems.map(({ product, quantity }) => `${product.name[language]} × ${quantity}`).join(', '),
+        pkgName: selectedItems.map(({ product, quantity }) => product.key === STAR_KEY ? product.name[language] : `${product.name[language]} × ${quantity}`).join(', '),
         price: `${money(Number(result['price']))} ${t('currency')}`,
         status: 'pending',
         date: new Date().toISOString(),
@@ -853,6 +879,7 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
     setSelectionByStore((current) => ({ ...current, [store]: {} }));
     setUid('');
     setPayableTotal(null);
+    setCustomStars(null);
     setPayment(null);
     setError('');
     setUidError('');
@@ -918,6 +945,7 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
             </div>
             {category === 'levelUp' && <div className="level-note"><Info size={16} /><span>{t('levelNote')}</span></div>}
             {category === 'premium' && <div className="level-note premium-note"><Info size={16} /><span>{t('premiumNote')}</span></div>}
+            {isTelegram && category === 'stars' && <StarAmount language={language} value={starValue} total={starTotal} rate={starRate} currency={t('currency')} onChange={onStarAmount} />}
             <div className="product-grid">{currentCategoryProducts.map((product) => <ProductCard key={product.key} product={product} language={language} t={t} quantity={selection[product.key] ?? 0} onSelect={setSelectionForProduct} />)}</div>
           </section>
           <section className="trust-strip"><div><ShieldCheck size={20} /><span><strong>{t('connected')}</strong><small>{brandSub}</small></span></div><div><WalletCards size={20} /><span><strong>{t('payAlif')}</strong><small>{t('payDC')}</small></span></div><div role="button" tabIndex={0} onClick={openSupport}><Headphones size={20} /><span><strong>{t('support')}</strong><small>{t('openSupport')}</small></span></div></section>

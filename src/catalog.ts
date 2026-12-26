@@ -30,7 +30,7 @@ export type Product = {
 
 export type CartLine = { product: Product; quantity: number };
 export type HeroImages = Record<StoreId, string | null>;
-export type CatalogPayload = { products: Product[]; hero: HeroImages };
+export type CatalogPayload = { products: Product[]; hero: HeroImages; starRate?: number };
 
 export const STORES: StoreId[] = ['freefire', 'telegram'];
 export const STORE_CATEGORIES: Record<StoreId, string[]> = {
@@ -221,7 +221,8 @@ export function parseCatalog(value: unknown): CatalogPayload | null {
   if (products.length === 0) return null;
   const hero = isRecord(value['hero']) ? value['hero'] : {};
   const read = (store: StoreId): string | null => (typeof hero[store] === 'string' && hero[store] ? hero[store] : null);
-  return { products, hero: { freefire: read('freefire'), telegram: read('telegram') } };
+  const rate = isRecord(value['stars']) ? Number(value['stars']['rate']) : NaN;
+  return { products, hero: { freefire: read('freefire'), telegram: read('telegram') }, starRate: rate > 0 ? rate : undefined };
 }
 
 /** Loads the live catalog; returns null when the server has none, so the built-in catalog stays in use. */

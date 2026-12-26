@@ -1,0 +1,10 @@
+.star-custom { margin-bottom: 20px; padding: 16px; border: 1px solid var(--line); border-radius: 21px; background: linear-gradient(150deg, rgba(18, 31, 55, .92), rgba(10, 18, 34, .88)); box-shadow: 0 16px 38px rgba(0, 0, 0, .17); }
+.star-custom-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 11px; color: #e8f3ff; font-size: 13px; font-weight: 700; }
+.star-custom-head span { color: #8190a9; font-size: 11px; font-weight: 500; }
+.star-custom .input-wrap { min-height: 56px; }
+.star-custom .input-wrap input { width: 100%; font-size: 22px; font-weight: 700; }
+.star-custom-icon { color: #ffd15c; font-size: 21px; }
+.star-custom-unit, .star-custom-total small { color: #8190a9; font-size: 12px; }
+.star-custom .field-error { margin: 8px 0 0; }
+.star-custom-total { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: 12px; }
+.star-custom-total strong { color: #62c6ff; font-family: 'Space Grotesk', sans-serif; font-size: 22px; }
