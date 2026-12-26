@@ -1,0 +1,4 @@
+body.keyboard-open .bottom-nav,
+body.keyboard-open .checkout-dock,
+body.keyboard-open .agent-disclaimer { display: none; }
+body.keyboard-open .side-panel:not(.admin-panel) { padding-bottom: 8px; }

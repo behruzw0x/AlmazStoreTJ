@@ -1,3 +1,4 @@
+import './keyboard';
 import Splash from './Splash';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
