@@ -7,6 +7,7 @@ import './agent.css';
 export type AgentState = {
   used: number;
   limit: number;
+  unlimited?: boolean;
   mode: 'agent' | 'operator';
   operator_since: string | null;
   messages: { id: number; role: 'user' | 'agent'; text: string; created_at: string }[];
@@ -20,7 +21,7 @@ export async function agentPost(api: string, action: 'state' | 'ask' | 'mode', b
   return res.json();
 }
 
-export const toAgentState = (d: AgentState): AgentState => ({ used: d.used, limit: d.limit, mode: d.mode, operator_since: d.operator_since, messages: d.messages });
+export const toAgentState = (d: AgentState): AgentState => ({ used: d.used, limit: d.limit, unlimited: d.unlimited, mode: d.mode, operator_since: d.operator_since, messages: d.messages });
 
 export function AgentCard({ tx, onClick }: { tx: AgentText; onClick: () => void }) {
   return (
@@ -46,7 +47,7 @@ export default function AgentChat({ api, initData, language, tx, offline, state,
   const [pending, setPending] = useState('');
   const [error, setError] = useState('');
   const endRef = useRef<HTMLDivElement>(null);
-  const limitReached = state.used >= state.limit;
+  const limitReached = !state.unlimited && state.used >= state.limit;
 
   // Пас аз 00:00 ҳисобкунак бе аз нав кушодани апп нав мешавад
   useEffect(() => {
@@ -93,9 +94,9 @@ export default function AgentChat({ api, initData, language, tx, offline, state,
         <button className="agent-back" type="button" onClick={onBack} aria-label="Back"><ChevronLeft size={20} /></button>
         <span className="agent-orb small"><Sparkles size={16} /></span>
         <div className="agent-name"><strong>ASTJ Agent</strong><small>{tx.status}</small></div>
-        <div className={`agent-limit${limitReached ? ' full' : ''}`} title={tx.counter} aria-label={`${tx.counter}: ${state.used}/${state.limit}`}>
-          <b>{state.used}/{state.limit}</b>
-          <span>{Array.from({ length: state.limit }, (_, i) => <i key={i} className={i < state.used ? 'on' : ''} />)}</span>
+        <div className={`agent-limit${limitReached ? ' full' : ''}`} title={tx.counter} aria-label={`${tx.counter}: ${state.unlimited ? '∞' : `${state.used}/${state.limit}`}`}>
+          <b>{state.unlimited ? '∞' : `${state.used}/${state.limit}`}</b>
+          <span>{Array.from({ length: state.limit }, (_, i) => <i key={i} className={state.unlimited || i < state.used ? 'on' : ''} />)}</span>
         </div>
         <button className="icon-button" type="button" onClick={onClose} aria-label="Close"><X size={18} /></button>
       </div>
