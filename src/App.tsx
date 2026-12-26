@@ -1,4 +1,4 @@
-import { ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Snow from './Snow';
 import OrdersPanel from './Orders';
 import ReviewModal from './ReviewModal';
@@ -20,11 +20,9 @@ import {
   CircleAlert,
   CircleHelp,
   Clipboard,
-  Copy,
   Crown,
   Gem,
   Headphones,
-  ImagePlus,
   Info,
   Languages,
   LayoutGrid,
@@ -32,7 +30,6 @@ import {
   Music2,
   Package,
   PanelTop,
-  RotateCcw,
   Send,
   Settings,
   ShieldCheck,
@@ -40,8 +37,6 @@ import {
   Sparkles,
   Star,
   Ticket,
-  Trash2,
-  Upload,
   UserRound,
   WalletCards,
   X,
@@ -57,7 +52,6 @@ import {
   fetchCatalog,
   formatPercent,
   isRecord,
-  isValidUid,
   isValidUsername,
   lineTotal,
   maxQuantity,
@@ -73,7 +67,7 @@ import type { CatalogPayload, HeroImages, Language, Product, StoreId } from './c
 import { extraTranslations } from './translations.extra';
 
 type PaymentMethod = 'alif' | 'dc' | 'other';
-type Screen = 'catalog' | 'uid' | 'payment' | 'screenshot' | 'confirmation';
+type Screen = 'catalog' | 'uid' | 'payment';
 type AuthStatus = 'checking' | 'ready' | 'missing' | 'failed';
 
 type StoredOrder = {
@@ -94,6 +88,12 @@ type TelegramWebApp = {
   ready: () => void;
   expand: () => void;
   openLink?: (url: string) => void;
+  openTelegramLink?: (url: string) => void;
+  close?: () => void;
+  isVersionAtLeast?: (version: string) => boolean;
+  requestWriteAccess?: (callback: (granted: boolean) => void) => void;
+  showPopup?: (params: { title?: string; message: string; buttons?: { id: string; type?: 'default'; text?: string }[] }, callback?: (buttonId: string) => void) => void;
+  initDataUnsafe?: { start_param?: string; user?: { allows_write_to_pm?: boolean } };
 };
 
 declare global {
@@ -102,6 +102,7 @@ declare global {
   }
 }
 
+const BOT_LINK = 'https://t.me/AlmazStoreTJ_Bot';
 const REVIEWS_LINK = 'https://t.me/otz_behruz';
 const RULES_LINK = 'https://telegra.ph/Sozishnomai-korbar--ALMAZSTORETJ-12-07';
 const HAS_LICENSED_AUDIO = true;
@@ -145,7 +146,15 @@ const translations: Record<Language, Record<string, string>> = {
     uidRequired: 'UID лозим аст',
     uidInvalid: 'UID бояд аз 5 то 12 рақам иборат бошад',
     paymentTitle: 'Тарзи пардохтро интихоб кунед',
-    paymentHint: 'Пардохтро анҷом диҳед ва баъд скриншоти чекро фиристед.',
+    paymentHint: 'Тарзи пардохтро интихоб кунед. Тугмаи пардохт ба чати бот меояд.',
+    continueToPay: 'Идома ба пардохт',
+    createdTitle: 'Фармоиш сабт шуд ✅',
+    createdText: 'Маълумоти пардохтро ба чати бот фиристодем. Пардохт кунед ва акси чекро ҳамон ҷо фиристед.',
+    toChat: 'Ба чати бот',
+    botTitle: 'Аввал ботро кушоед',
+    botText: 'Бот ба шумо паём фиристода наметавонад. Чати ботро кушоед, Start-ро пахш кунед ва боз кӯшиш кунед.',
+    tooMany: 'Фармоишҳои пардохтнашуда бисёр шуданд. Каме дертар кӯшиш кунед ё ба пуштибонӣ нависед.',
+    busyAmount: 'Ҳоло фармоишҳо бисёранд. Баъди чанд дақиқа боз кӯшиш кунед.',
     payAlif: 'Пардохт тавассути Alif Mobi',
     payDC: 'Пардохт тавассути Dushanbe City',
     payOther: 'Тавассути бонки дигар',
@@ -230,7 +239,15 @@ const translations: Record<Language, Record<string, string>> = {
     uidRequired: 'Введите UID',
     uidInvalid: 'UID должен содержать от 5 до 12 цифр',
     paymentTitle: 'Выберите способ оплаты',
-    paymentHint: 'Оплатите заказ, затем отправьте скриншот чека.',
+    paymentHint: 'Выберите способ оплаты. Кнопка оплаты придёт в чат бота.',
+    continueToPay: 'Перейти к оплате',
+    createdTitle: 'Заказ создан ✅',
+    createdText: 'Мы отправили данные для оплаты в чат бота. Оплатите и пришлите туда скриншот чека.',
+    toChat: 'В чат бота',
+    botTitle: 'Сначала откройте бота',
+    botText: 'Бот не может отправить вам сообщение. Откройте чат бота, нажмите Start и попробуйте снова.',
+    tooMany: 'Слишком много неоплаченных заказов. Попробуйте позже или напишите в поддержку.',
+    busyAmount: 'Сейчас много заказов. Попробуйте через несколько минут.',
     payAlif: 'Оплатить через Alif Mobi',
     payDC: 'Оплатить через Dushanbe City',
     payOther: 'Через другой банк',
@@ -315,7 +332,15 @@ const translations: Record<Language, Record<string, string>> = {
     uidRequired: 'UID is required',
     uidInvalid: 'UID must contain 5–12 digits',
     paymentTitle: 'Choose a payment method',
-    paymentHint: 'Complete the payment, then send a screenshot of the receipt.',
+    paymentHint: 'Choose a payment method. The pay button will arrive in the bot chat.',
+    continueToPay: 'Continue to payment',
+    createdTitle: 'Order created ✅',
+    createdText: 'We sent the payment details to the bot chat. Pay and send a screenshot of the receipt there.',
+    toChat: 'Open bot chat',
+    botTitle: 'Open the bot first',
+    botText: 'The bot cannot message you. Open the bot chat, press Start and try again.',
+    tooMany: 'Too many unpaid orders. Try again later or contact support.',
+    busyAmount: 'Many orders right now. Try again in a few minutes.',
     payAlif: 'Pay via Alif Mobi',
     payDC: 'Pay via Dushanbe City',
     payOther: 'Pay via another bank',
@@ -387,11 +412,6 @@ function getTelegramApp(): TelegramWebApp | undefined {
   return window.Telegram?.WebApp;
 }
 
-function nextOrderId(_date: Date, _store: StoreId): string {
-  const randomCode = Math.floor(100000 + Math.random() * 900000);
-  return `#ASTJ-${randomCode}`;
-}
-
 function readOrders(): StoredOrder[] {
   try {
     const parsed: unknown = JSON.parse(getStored('almaz_orders', '[]'));
@@ -412,35 +432,6 @@ function mergeOrders(local: StoredOrder[], fresh: OrderView[]): StoredOrder[] {
   return [...merged, ...local.filter((o) => !ids.has(o.id))];
 }
 
-function createImageData(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('file-read-failed'));
-    reader.onload = () => {
-      const source = String(reader.result ?? '');
-      const image = new Image();
-      image.onload = () => {
-        const scale = Math.min(1, 1280 / image.naturalWidth);
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-        canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-        const context = canvas.getContext('2d');
-        if (!context) {
-          reject(new Error('canvas-unavailable'));
-          return;
-        }
-        context.fillStyle = '#ffffff';
-        context.fillRect(0, 0, canvas.width, canvas.height);
-        context.drawImage(image, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', 0.82));
-      };
-      image.onerror = () => reject(new Error('image-decode-failed'));
-      image.src = source;
-    };
-    reader.readAsDataURL(file);
-  });
-}
-
 function CategoryIcon({ category, size }: { category: string; size: number }) {
   if (category === 'diamonds') return <Gem size={size} />;
   if (category === 'memberships') return <Ticket size={size} />;
@@ -456,7 +447,6 @@ function App() {
   });
   // Two stores share one shell. Category, selection and recipient are kept per store
   // so nothing chosen in one store leaks into the other.
-  const [draftOrderId, setDraftOrderId] = useState<string | null>(null);
   const [store, setStore] = useState<StoreId>('freefire');
   const [catalog, setCatalog] = useState<Product[]>(DEFAULT_PRODUCTS);
   const [heroImages, setHeroImages] = useState<HeroImages>({ freefire: null, telegram: null });
@@ -473,11 +463,8 @@ function App() {
   const [uidCheckError, setUidCheckError] = useState('');
   const [uidVerifiedFor, setUidVerifiedFor] = useState('');
   const [payment, setPayment] = useState<PaymentMethod | null>(null);
-  const [screenshot, setScreenshot] = useState<string | null>(null);
-  const [imageProcessing, setImageProcessing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [bankOpen, setBankOpen] = useState(false);
   const [ordersOpen, setOrdersOpen] = useState(false);
   const [orders, setOrders] = useState<StoredOrder[]>(readOrders);
   const [snowEnabled, setSnowEnabled] = useState(() => getStored('almaz_snow', '1') !== '0');
@@ -485,10 +472,8 @@ function App() {
   const [toast, setToast] = useState('');
   const [error, setError] = useState('');
   const [authStatus, setAuthStatus] = useState<AuthStatus>('checking');
-  const [lastOrder, setLastOrder] = useState<StoredOrder | null>(null);
   const [payableTotal, setPayableTotal] = useState<number | null>(null);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
 
   const t = (key: string): string => translations[language][key] ?? key;
@@ -700,10 +685,8 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
 
   const switchStore = (): void => {
     setStore((current) => (current === 'freefire' ? 'telegram' : 'freefire'));
-    setDraftOrderId(null);
     setPayableTotal(null);
     setPayment(null);
-    setScreenshot(null);
     setError('');
     setUidError('');
     setUidChecking(false);
@@ -748,7 +731,6 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
 
     setUidError('');
     setError('');
-    let quoted = total;
     try {
       const qRes = await fetch(`${ASTJ_API}/api/quote-price`, {
         method: 'POST',
@@ -756,199 +738,110 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
         body: JSON.stringify({ price: total }),
       });
       const qData = await qRes.json().catch(() => null);
-      if (qData?.ok && typeof qData.price === 'number') {
-        setPayableTotal(qData.price);
-        quoted = qData.price;
-      } else {
-        setPayableTotal(total);
-      }
+      setPayableTotal(qData?.ok && typeof qData.price === 'number' ? qData.price : total);
     } catch {
       setPayableTotal(total);
     }
-    if (!(await saveDraftOrder(quoted))) {
-      setError('Фармоиш сабт нашуд. Барномаро аз нав кушоед ва боз кӯшиш кунед. Ҳоло пул нафиристед.');
-      setUidError('Фармоиш сабт нашуд. Барномаро аз нав кушоед ва боз кӯшиш кунед. Ҳоло пул нафиристед.');
-      return;
-    }
+    setPayment(null);
     setScreen('payment');
   };
 
-  // Сабти пешакии фармоиш дар D1, то вақте пул мерасад, Worker онро дарҳол шиносад
-  const saveDraftOrder = async (price: number, method?: PaymentMethod, orderId: string = draftOrderId || nextOrderId(new Date(), store)): Promise<boolean> => {
-    setDraftOrderId(orderId);
-    if (!initData || authStatus !== 'ready') return false;
-    const recipient = isTelegram ? normalizeUsername(uid) : uid.trim();
-    try {
-      const response = await fetch(`${ASTJ_API}/orders`, {
-        method: 'POST',
-        keepalive: true,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          initData,
-          order: {
-            id: orderId,
-            uid: isTelegram ? `@${recipient}` : recipient,
-            pkg: selectedItems.map(({ product }) => product.key).join(','),
-            pkgName: selectedItems.map(({ product, quantity }) => `${product.name[language]} × ${quantity}`).join(', '),
-            price: money(price),
-            payment: method,
-            service_type: store,
-            recipient_type: isTelegram ? 'username' : 'uid',
-            ...(isTelegram ? { recipient_username: recipient } : {}),
-            items: selectedItems.map(({ product, quantity }) => ({ key: product.key, qty: quantity })),
-            lang: language,
-          },
-          screenshot: '',
-        }),
-      });
-      const result = await response.json().catch(() => null);
-      if (!response.ok || !result?.success) return false;
-      // Фармоиши пештара аллакай иҷро/рад шудааст: бо рақами нав месозем
-      if (result.status !== 'pending') return saveDraftOrder(price, method, nextOrderId(new Date(), store));
-      return true;
-    } catch {
-      return false;
-    }
+  const choosePayment = (method: PaymentMethod): void => {
+    setPayment(method);
+    setError('');
   };
 
-  const openPaymentLink = (url: string): void => {
+  const openBotChat = (): void => {
     const app = getTelegramApp();
-    if (app?.openLink) {
-      app.openLink(url);
+    app?.openTelegramLink?.(BOT_LINK);
+    app?.close?.();
+  };
+
+  const showChatPopup = (title: string, message: string, onDone: () => void): void => {
+    const app = getTelegramApp();
+    if (app?.showPopup && app.isVersionAtLeast?.('6.2')) {
+      app.showPopup({ title, message, buttons: [{ id: 'chat', type: 'default', text: t('toChat') }] }, onDone);
       return;
     }
-    window.open(url, '_blank', 'noopener,noreferrer');
-  };
-  
-  const choosePayment = (method: PaymentMethod): void => {
-  setPayment(method);
-  setError('');
-
-  // Навсозии фармоиш (вақт ва усули пардохт); keepalive: ҳатто агар барнома пӯшида шавад, дархост меравад
-  void saveDraftOrder(effectiveTotal, method);
-
-  if (method === 'alif') {
-      openPaymentLink(`https://alifmobi.page.link/providers?id=124&amount=${money(effectiveTotal)}&account=800076063`);
-    } else if (method === 'dc') {
-      openPaymentLink(`http://pay.dc.tj/?a=9762000239098071&s=${money(effectiveTotal)}&c=&f1=133`);
-    } else {
-      setBankOpen(true);
-    }
-  };                                                   
-
-  const copyNumber = async (): Promise<void> => {
-    let copied = false;
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText('800076063');
-        copied = true;
-      }
-    } catch {
-      copied = false;
-    }
-    if (!copied) {
-      const input = document.createElement('textarea');
-      input.value = '800076063';
-      input.style.position = 'fixed';
-      input.style.opacity = '0';
-      document.body.appendChild(input);
-      input.select();
-      try {
-        copied = document.execCommand('copy');
-      } catch {
-        copied = false;
-      }
-      input.remove();
-    }
-    showToast(copied ? t('copied') : t('copy'));
+    window.alert(`${title}\n\n${message}`);
+    onDone();
   };
 
-  const continueFromPayment = (): void => {
+  const continueFromPayment = async (): Promise<void> => {
+    if (submitting) return;
     if (!payment) {
       setError(t('paymentRequired'));
-      return;
-    }
-    setError('');
-    setScreen('screenshot');
-  };
-
-  const handleFile = async (event: ChangeEvent<HTMLInputElement>): Promise<void> => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    setImageProcessing(true);
-    setError('');
-    try {
-      setScreenshot(await createImageData(file));
-    } catch {
-      setError(t('uploadRequired'));
-    } finally {
-      setImageProcessing(false);
-    }
-  };
-
-  const submitOrder = async (): Promise<void> => {
-    if (submitting) return;
-    if (!screenshot) {
-      setError(t('uploadRequired'));
       return;
     }
     if (!initData || authStatus !== 'ready') {
       setError(authStatus === 'failed' ? t('authFailed') : t('authRequired'));
       return;
     }
-    const date = new Date();
-    const recipient = isTelegram ? normalizeUsername(uid) : uid.trim();
-    const order: StoredOrder = {
-  id: draftOrderId || nextOrderId(date, store),
-    
-      // Telegram orders keep "@username" in the legacy uid field so older parts of the backend keep working.
-      uid: isTelegram ? `@${recipient}` : recipient,
-      pkg: selectedItems.map(({ product }) => product.key).join(','),
-      pkgName: selectedItems.map(({ product, quantity }) => `${product.name[language]} × ${quantity}`).join(', '),
-      price: totalLabel,
-      status: 'pending',
-      date: date.toISOString(),
-      store,
-      nickname: store === 'freefire' ? uidNickname : '',
-      payment: payment || '',
-    };
-    const payload = {
-      ...order,
-      service_type: store,
-      recipient_type: isTelegram ? 'username' : 'uid',
-      ...(isTelegram ? { recipient_username: recipient } : {}),
-      // The server prices these items itself from its own catalog.
-      items: selectedItems.map(({ product, quantity }) => ({ key: product.key, qty: quantity })),
-      lang: language,
-    };
     setError('');
     setSubmitting(true);
+    const recipient = isTelegram ? normalizeUsername(uid) : uid.trim();
     try {
-      const response = await fetch(`${ASTJ_API}/orders`, {
+      const app = getTelegramApp();
+      // Бот бояд ба муштарӣ навишта тавонад
+      if (app?.requestWriteAccess && app.isVersionAtLeast?.('6.9') && app.initDataUnsafe?.user?.allows_write_to_pm !== true) {
+        await new Promise<void>((resolve) => app.requestWriteAccess?.(() => resolve()));
+      }
+      const response = await fetch(`${ASTJ_API}/checkout`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ initData, order: payload, screenshot }),
+        body: JSON.stringify({
+          initData,
+          payment,
+          order: {
+            uid: isTelegram ? `@${recipient}` : recipient,
+            price: money(effectiveTotal),
+            service_type: store,
+            ...(isTelegram ? { recipient_username: recipient } : {}),
+            nickname: isTelegram ? '' : uidNickname,
+            // The server prices these items itself from its own catalog.
+            items: selectedItems.map(({ product, quantity }) => ({ key: product.key, qty: quantity })),
+          },
+        }),
       });
       const result: unknown = await response.json().catch(() => null);
       if (!response.ok || !isRecord(result) || result['success'] !== true) {
-        if (isRecord(result) && result['code'] === 'price_mismatch') {
+        const code = isRecord(result) ? result['code'] : '';
+        if (code === 'price_mismatch') {
           const fresh = await fetchCatalog();
           if (fresh) applyCatalog(fresh);
+          setPayableTotal(null);
           setError(t('priceChanged'));
+        } else if (code === 'bot_unreachable') {
+          showChatPopup(t('botTitle'), t('botText'), openBotChat);
         } else {
-          setError(t('serverError'));
+          setError(t(code === 'too_many' ? 'tooMany' : code === 'busy' ? 'busyAmount' : 'serverError'));
         }
         return;
       }
-      const nextOrders = [order, ...readOrders()];
+      const order: StoredOrder = {
+        id: String(result['order_id']),
+        // Telegram orders keep "@username" in the legacy uid field so older parts of the backend keep working.
+        uid: isTelegram ? `@${recipient}` : recipient,
+        pkg: selectedItems.map(({ product }) => product.key).join(','),
+        pkgName: selectedItems.map(({ product, quantity }) => `${product.name[language]} × ${quantity}`).join(', '),
+        price: `${money(Number(result['price']))} ${t('currency')}`,
+        status: 'pending',
+        date: new Date().toISOString(),
+        store,
+        nickname: String(result['nickname'] || ''),
+        payment,
+      };
+      const nextOrders = [order, ...readOrders().filter((item) => item.id !== order.id)];
       setOrders(nextOrders);
       setStored('almaz_orders', JSON.stringify(nextOrders));
       // Recipients are remembered only after the server accepted the order.
       const nextRecents = addRecent(recents[store], recipient);
       setRecents((current) => ({ ...current, [store]: nextRecents }));
       saveRecents(store, nextRecents);
-      setLastOrder(order);
-      setScreen('confirmation');
+      showChatPopup(t('createdTitle'), t('createdText'), () => {
+        resetOrder();
+        openBotChat();
+      });
     } catch {
       setError(t('connectionError'));
     } finally {
@@ -959,10 +852,8 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
   const resetOrder = (): void => {
     setSelectionByStore((current) => ({ ...current, [store]: {} }));
     setUid('');
-    setDraftOrderId(null);
     setPayableTotal(null);
     setPayment(null);
-    setScreenshot(null);
     setError('');
     setUidError('');
     setScreen('catalog');
@@ -971,7 +862,6 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
   const stepBack = (): void => {
     if (screen === 'uid') setScreen('catalog');
     if (screen === 'payment') setScreen('uid');
-    if (screen === 'screenshot') setScreen('payment');
   };
 
   const heroImage = heroImages[store];
@@ -986,7 +876,7 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
       {snowEnabled && <Snow />}
       <audio ref={audioRef} src={assetUrl('freefire-bg.mp3')} preload="auto" loop aria-hidden="true" />
       <header className="site-header">
-        <UserBadge onClick={() => { setOrdersOpen(false); setSettingsOpen(false); setSupportOpen(false); if (screen === 'confirmation') resetOrder(); else setScreen('catalog'); }} />
+        <UserBadge onClick={() => { setOrdersOpen(false); setSettingsOpen(false); setSupportOpen(false); setScreen('catalog'); }} />
         <div className="header-actions">
           <span className={`auth-status ${authStatus}`}><span className="status-dot" />{authStatus === 'ready' ? t('connected') : t('openInTelegram')}</span>
           <select className="language-select" value={language} onChange={(event) => setLanguage(event.target.value as Language)} aria-label={t('language')}>
@@ -1033,14 +923,13 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
           <section className="trust-strip"><div><ShieldCheck size={20} /><span><strong>{t('connected')}</strong><small>{brandSub}</small></span></div><div><WalletCards size={20} /><span><strong>{t('payAlif')}</strong><small>{t('payDC')}</small></span></div><div role="button" tabIndex={0} onClick={openSupport}><Headphones size={20} /><span><strong>{t('support')}</strong><small>{t('openSupport')}</small></span></div></section>
         </>}
 
-        {screen !== 'catalog' && screen !== 'confirmation' && <OrderScreen screen={screen} store={store} recents={recents[store]} submitting={submitting} t={t} language={language} selectedItems={selectedItems} totalLabel={totalLabel} uid={uid} uidError={uidError} uidChecking={uidChecking} uidNickname={uidNickname} uidCheckError={uidCheckError} uidVerifiedFor={uidVerifiedFor} payment={payment} screenshot={screenshot} imageProcessing={imageProcessing} error={error} setUid={setUid} onBack={stepBack} onUidContinue={continueFromUid} onPaymentSelect={choosePayment} onPaymentContinue={continueFromPayment} onFile={handleFile} onRemoveScreenshot={() => { setScreenshot(null); if (fileInputRef.current) fileInputRef.current.value = ''; }} onSubmit={submitOrder} fileInputRef={fileInputRef} />}
+        {screen !== 'catalog' && <OrderScreen screen={screen} store={store} recents={recents[store]} submitting={submitting} t={t} language={language} selectedItems={selectedItems} totalLabel={totalLabel} uid={uid} uidError={uidError} uidChecking={uidChecking} uidNickname={uidNickname} uidCheckError={uidCheckError} uidVerifiedFor={uidVerifiedFor} payment={payment} error={error} setUid={setUid} onBack={stepBack} onUidContinue={continueFromUid} onPaymentSelect={choosePayment} onPaymentContinue={continueFromPayment} />}
 
-        {screen === 'confirmation' && lastOrder && <ConfirmationScreen order={lastOrder} t={t} detailsLabel={language === 'ru' ? 'Подробности заказа' : language === 'en' ? 'Full order details' : 'Маълумоти пурраи фармоиш'} onDetails={() => { resetOrder(); setFocusOrder(lastOrder.id); setOrdersOpen(true); }} />}
       </main>
 
       <nav className="bottom-nav" aria-label="Primary navigation">
         <span className="nav-pill" aria-hidden="true" style={{ transform: `translateX(calc(${Math.max(navIndex, 0)} * (100% + 4px)))`, opacity: navIndex < 0 ? 0 : 1 }} />
-        <button type="button" className={navIndex === 0 ? 'active' : ''} onClick={() => { if (ordersOpen || settingsOpen || supportOpen) { setOrdersOpen(false); setSettingsOpen(false); setSupportOpen(false); } else if (screen === 'confirmation') { resetOrder(); } else { setScreen('catalog'); } }}>{isTelegram ? <Send size={19} /> : <Gem size={19} />}<span>{isTelegram ? t('storeTelegram') : t('diamonds')}</span></button>
+        <button type="button" className={navIndex === 0 ? 'active' : ''} onClick={() => { if (ordersOpen || settingsOpen || supportOpen) { setOrdersOpen(false); setSettingsOpen(false); setSupportOpen(false); } else { setScreen('catalog'); } }}>{isTelegram ? <Send size={19} /> : <Gem size={19} />}<span>{isTelegram ? t('storeTelegram') : t('diamonds')}</span></button>
         <button type="button" className={navIndex === 1 ? 'active' : ''} onClick={() => { setSettingsOpen(false); setSupportOpen(false); setFocusOrder(null); setOrdersOpen(true); }}><Package size={19} /><span>{t('orders')}</span></button>
         <button type="button" className={navIndex === 2 ? 'active' : ''} onClick={openSupport}><MessageCircle size={19} />{supportUnread && <i className="nav-dot" />}<span>{t('support')}</span></button>
         <button type="button" className={navIndex === 3 ? 'active' : ''} onClick={() => { setOrdersOpen(false); setSupportOpen(false); setSettingsOpen(true); }}><Settings size={19} /><span>{t('settings')}</span></button>
@@ -1051,9 +940,8 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
       {ordersOpen && <OrdersPanel api={ASTJ_API} initData={initData} language={language} orders={orders} focusId={focusOrder} onClose={() => { setOrdersOpen(false); setFocusOrder(null); }} onNewOrder={() => { setOrdersOpen(false); setFocusOrder(null); resetOrder(); }} onProblem={(id) => { setSupportOrder(id); openSupport(); }} onSync={syncOrders} />}
       {supportOpen && <SupportPanel api={ASTJ_API} initData={initData} language={language} orderId={supportOrder} onClose={() => { setSupportOpen(false); setSupportOrder(null); }} />}
       {settingsOpen && <SettingsPanel onSupport={openSupport} language={language} t={t} snowEnabled={snowEnabled} musicEnabled={musicEnabled} openFaq={openFaq} setLanguage={setLanguage} setSnowEnabled={setSnowEnabled} setMusicEnabled={setMusicEnabled} setOpenFaq={setOpenFaq} onClose={() => setSettingsOpen(false)} />}
-      {bankOpen && <BankModal t={t} totalLabel={totalLabel} onCopy={copyNumber} onClose={() => setBankOpen(false)} />}
       {adminOpen && isAdmin && <AdminPanel t={t} language={language} initData={initData} catalog={catalog} heroImages={heroImages} onCatalog={applyCatalog} onClose={() => setAdminOpen(false)} />}
-      <ReviewModal api={ASTJ_API} initData={initData} t={t} paused={bankOpen || adminOpen || screen === 'payment' || screen === 'screenshot'} />
+      <ReviewModal api={ASTJ_API} initData={initData} t={t} paused={adminOpen || screen === 'payment'} />
       {toast && <div className="toast" role="status">{toast}</div>}
     </div>
   );
@@ -1095,38 +983,26 @@ type OrderScreenProps = {
   uidCheckError: string;
   uidVerifiedFor: string;
   payment: PaymentMethod | null;
-  screenshot: string | null;
-  imageProcessing: boolean;
   error: string;
   setUid: (value: string) => void;
   onBack: () => void;
   onUidContinue: () => void | Promise<void>;
   onPaymentSelect: (method: PaymentMethod) => void;
   onPaymentContinue: () => void;
-  onFile: (event: ChangeEvent<HTMLInputElement>) => Promise<void>;
-  onRemoveScreenshot: () => void;
-  onSubmit: () => Promise<void>;
-  fileInputRef: { current: HTMLInputElement | null };
 };
 
-function OrderScreen({ screen, store, recents, submitting, t, language, selectedItems, totalLabel, uid, uidError, uidChecking, uidNickname, uidCheckError, uidVerifiedFor, payment, screenshot, imageProcessing, error, setUid, onBack, onUidContinue, onPaymentSelect, onPaymentContinue, onFile, onRemoveScreenshot, onSubmit, fileInputRef }: OrderScreenProps) {
-  const step = screen === 'uid' ? 1 : screen === 'payment' ? 2 : 3;
+function OrderScreen({ screen, store, recents, submitting, t, language, selectedItems, totalLabel, uid, uidError, uidChecking, uidNickname, uidCheckError, uidVerifiedFor, payment, error, setUid, onBack, onUidContinue, onPaymentSelect, onPaymentContinue }: OrderScreenProps) {
+  const step = screen === 'uid' ? 1 : 2;
   const isTelegram = store === 'telegram';
-  return <section className="order-screen"><div className="order-header"><button className="back-button" type="button" onClick={onBack}><ArrowLeft size={18} /> {t('back')}</button><span className="step-count">0{step} / 03</span></div><div className="order-layout"><div className="order-copy"><p className="eyebrow"><Sparkles size={14} /> {t('orderSummary')}</p><h1>{screen === 'uid' ? t(isTelegram ? 'tgUserTitle' : 'uidTitle') : screen === 'payment' ? t('paymentTitle') : t('screenshotTitle')}</h1><p>{screen === 'uid' ? t(isTelegram ? 'tgUserHint' : 'uidHint') : screen === 'payment' ? t('paymentHint') : t('screenshotHint')}</p><div className="order-summary-card"><div className="summary-label"><Clipboard size={15} /> {t('orderSummary')}</div>{selectedItems.map(({ product, quantity }) => <div className="summary-line" key={product.key}><span>{product.name[language]} × {quantity}</span><strong>{money(lineTotal(product, quantity))} {t('currency')}</strong></div>)}<div className="summary-total"><span>{t('total')}</span><strong>{totalLabel}</strong></div></div></div><div className="order-card">
+  return <section className="order-screen"><div className="order-header"><button className="back-button" type="button" onClick={onBack}><ArrowLeft size={18} /> {t('back')}</button><span className="step-count">0{step} / 03</span></div><div className="order-layout"><div className="order-copy"><p className="eyebrow"><Sparkles size={14} /> {t('orderSummary')}</p><h1>{screen === 'uid' ? t(isTelegram ? 'tgUserTitle' : 'uidTitle') : t('paymentTitle')}</h1><p>{screen === 'uid' ? t(isTelegram ? 'tgUserHint' : 'uidHint') : t('paymentHint')}</p><div className="order-summary-card"><div className="summary-label"><Clipboard size={15} /> {t('orderSummary')}</div>{selectedItems.map(({ product, quantity }) => <div className="summary-line" key={product.key}><span>{product.name[language]} × {quantity}</span><strong>{money(lineTotal(product, quantity))} {t('currency')}</strong></div>)}<div className="summary-total"><span>{t('total')}</span><strong>{totalLabel}</strong></div></div></div><div className="order-card">
     {screen === 'uid' && <div className="form-stack"><label className="field-label" htmlFor="player-uid">{isTelegram ? t('tgUserLabel') : 'UID'}</label><div className={`input-wrap ${uidError ? 'has-error' : ''}`}>{isTelegram ? <AtSign size={18} /> : <UserRound size={18} />}{isTelegram ? <input id="player-uid" type="text" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={60} value={uid} onChange={(event) => setUid(event.target.value.replace(/\s/g, ''))} placeholder={t('tgUserPlaceholder')} autoFocus /> : <input id="player-uid" inputMode="numeric" maxLength={12} value={uid} onChange={(event) => setUid(event.target.value.replace(/\D/g, ''))} placeholder={t('uidPlaceholder')} autoFocus />}</div>{uidError && <p className="field-error"><CircleAlert size={14} /> {uidError}</p>}{!isTelegram && uid.length > 0 && <div className="uid-check-box" style={{ border: `1px solid ${uidNickname ? 'rgba(34,197,94,.60)' : 'rgba(234,179,8,.65)'}`, background: uidNickname ? 'rgba(34,197,94,.10)' : 'rgba(234,179,8,.10)', color: uidNickname ? '#16a34a' : '#ca8a04', borderRadius: 12, padding: '11px 13px', fontSize: 13, lineHeight: 1.5 }} role="status" aria-live="polite">{uidChecking ? 'Санҷиши аккаунт...' : uidNickname ? <><Check size={16} /> Никнейм: <strong>{uidNickname}</strong></> : uidCheckError ? uidCheckError : /^\d{5,12}$/.test(uid) ? 'Санҷиши аккаунт...' : 'UID бояд аз 5 то 12 рақам бошад.'}</div>}{recents.length > 0 && <div className="recent-recipients"><span>{t('recentRecipients')}</span><div>{recents.map((item) => <button type="button" key={item} className={uid === item ? 'active' : ''} onClick={() => setUid(item)}>{isTelegram ? `@${item}` : item}</button>)}</div></div>}<button className="primary-button full" type="button" disabled={isTelegram ? false : uidChecking || !uidNickname || uidVerifiedFor !== uid.trim()} onClick={onUidContinue}>{uidChecking ? 'Санҷиши UID…' : t('continue')} <ArrowRight size={17} /></button></div>}
-    {screen === 'payment' && <div className="form-stack"><PaymentOption method="alif" selected={payment === 'alif'} icon={<img src={assetUrl('products/payment-alif.webp')} alt="" />} label={t('payAlif')} onClick={() => onPaymentSelect('alif')} /><PaymentOption method="dc" selected={payment === 'dc'} icon={<img src={assetUrl('products/payment-dc.webp')} alt="" />} label={t('payDC')} onClick={() => onPaymentSelect('dc')} /><PaymentOption method="other" selected={payment === 'other'} icon={<Banknote size={22} />} label={t('payOther')} onClick={() => onPaymentSelect('other')} /><div className="payment-reminder"><Info size={16} /><span>{t('exactAmount')} <strong>{totalLabel}</strong></span></div>{error && <p className="field-error"><CircleAlert size={14} /> {error}</p>}<button className="primary-button full" type="button" onClick={onPaymentContinue}>{t('continue')} <ArrowRight size={17} /></button></div>}
-    {screen === 'screenshot' && <div className="form-stack"><input ref={fileInputRef} className="hidden-file" type="file" accept="image/*" onChange={(event) => void onFile(event)} />{screenshot ? <div className="image-preview"><img src={screenshot} alt="Payment receipt preview" /><button type="button" onClick={onRemoveScreenshot} aria-label={t('removeScreenshot')}><Trash2 size={16} /></button></div> : <button className="upload-zone" type="button" onClick={() => fileInputRef.current?.click()}><span><ImagePlus size={26} /></span><strong>{t('chooseScreenshot')}</strong><small>PNG, JPG</small></button>}{imageProcessing && <p className="processing"><RotateCcw size={14} /> {t('screenshotHint')}</p>}{error && <p className="field-error"><CircleAlert size={14} /> {error}</p>}<button className="primary-button full" type="button" disabled={imageProcessing || submitting} onClick={() => void onSubmit()}>{submitting ? t('sending') : t('submitOrder')} <Upload size={17} /></button></div>}
+    {screen === 'payment' && <div className="form-stack"><PaymentOption method="alif" selected={payment === 'alif'} icon={<img src={assetUrl('products/payment-alif.webp')} alt="" />} label={t('payAlif')} onClick={() => onPaymentSelect('alif')} /><PaymentOption method="dc" selected={payment === 'dc'} icon={<img src={assetUrl('products/payment-dc.webp')} alt="" />} label={t('payDC')} onClick={() => onPaymentSelect('dc')} /><PaymentOption method="other" selected={payment === 'other'} icon={<Banknote size={22} />} label={t('payOther')} onClick={() => onPaymentSelect('other')} /><div className="payment-reminder"><Info size={16} /><span>{t('exactAmount')} <strong>{totalLabel}</strong></span></div>{error && <p className="field-error"><CircleAlert size={14} /> {error}</p>}<button className="primary-button full" type="button" disabled={!payment || submitting} onClick={() => void onPaymentContinue()}>{submitting ? t('sending') : t('continueToPay')} <ArrowRight size={17} /></button></div>}
   </div></div></section>;
 }
 
 type PaymentOptionProps = { method: PaymentMethod; selected: boolean; icon: ReactNode; label: string; onClick: () => void };
 function PaymentOption({ method, selected, icon, label, onClick }: PaymentOptionProps) {
   return <button className={`payment-option payment-${method} ${selected ? 'selected' : ''}`} type="button" onClick={onClick}><span className="payment-icon">{icon}</span><span>{label}</span><span className="payment-check">{selected ? <Check size={16} /> : <ChevronRight size={17} />}</span></button>;
-}
-
-type ConfirmationProps = { order: StoredOrder; t: (key: string) => string; onDone: () => void };
-function ConfirmationScreen({ order, t, onDetails, detailsLabel }: Omit<ConfirmationProps, 'onDone'> & { onDetails: () => void; detailsLabel: string }) {
-  return <section className="confirmation"><div className="confirmation-mark"><Check size={38} /></div><h1>{t('orderSent')}</h1><div className="confirmation-card"><div><span>{t('orderId')}</span><strong>{order.id}</strong></div><div><span>{t(order.store === 'telegram' ? 'tgRecipient' : 'playerId')}</span><strong>{order.uid}</strong></div><div><span>{t('total')}</span><strong>{order.price}</strong></div></div><button className="primary-button confirmation-details" type="button" onClick={onDetails}>{detailsLabel} <ArrowRight size={17} /></button></section>;
 }
 
 type SettingsPanelProps = { language: Language; t: (key: string) => string; snowEnabled: boolean; musicEnabled: boolean; openFaq: number | null; setLanguage: (language: Language) => void; setSnowEnabled: (enabled: boolean) => void; setMusicEnabled: (enabled: boolean) => void; setOpenFaq: (index: number | null) => void; onClose: () => void; onSupport: () => void };
@@ -1138,11 +1014,6 @@ function SettingsPanel({ onSupport, language, t, snowEnabled, musicEnabled, open
 type SettingToggleProps = { icon: ReactNode; label: string; hint: string; value: boolean; onChange: () => void };
 function SettingToggle({ icon, label, hint, value, onChange }: SettingToggleProps) {
   return <button className="setting-toggle" type="button" onClick={onChange}><span className="setting-icon">{icon}</span><span className="setting-text"><strong>{label}</strong><small>{hint}</small></span><span className={`switch ${value ? 'on' : ''}`}><span /></span></button>;
-}
-
-type BankModalProps = { t: (key: string) => string; totalLabel: string; onCopy: () => Promise<void>; onClose: () => void };
-function BankModal({ t, totalLabel, onCopy, onClose }: BankModalProps) {
-  return <div className="modal-wrap"><button className="overlay-backdrop" type="button" onClick={onClose} aria-label={t('close')} /><div className="bank-modal"><div className="panel-header"><div><p className="eyebrow"><Banknote size={14} /> {t('paymentTitle')}</p><h2>{t('bankTitle')}</h2></div><button className="icon-button" type="button" onClick={onClose} aria-label={t('close')}><X size={18} /></button></div><ol><li>{t('bankStep1')}</li><li>{t('bankStep2')}</li><li>{t('bankStep3')} <strong>{totalLabel}</strong></li></ol><div className="copy-number"><span>800076063</span><button type="button" onClick={() => void onCopy()}><Copy size={15} /> {t('copy')}</button></div><button className="primary-button full" type="button" onClick={onClose}>{t('bankDone')} <Check size={17} /></button></div></div>;
 }
 
 export default App;
