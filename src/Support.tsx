@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronLeft, Headset, ImagePlus, MessageCircle, Send, Sparkles, X } from 'lucide-react';
-import AgentChat, { AgentCard, EMPTY_AGENT, agentPost, toAgentState, type AgentState } from './AgentChat';
+import AgentChat, { AgentCard, EMPTY_AGENT, agentPost, readHistory, toAgentState, type AgentState } from './AgentChat';
 import { agentText } from './translations.extra';
 import { formatClock } from './time';
 import './support.css';
@@ -99,7 +99,7 @@ export default function SupportPanel({ api, initData, language, orderId, onClose
   const tx = TEXT[language] ?? TEXT.tj;
   const ax = agentText[language] ?? agentText.tj;
   const [view, setView] = useState<'home' | 'chat' | 'agent'>('home');
-  const [agent, setAgent] = useState<AgentState>(EMPTY_AGENT);
+  const [agent, setAgent] = useState<AgentState>(() => ({ ...EMPTY_AGENT, messages: readHistory() }));
   const [orders, setOrders] = useState<Order[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
   const [selected, setSelected] = useState<Order | null>(null);

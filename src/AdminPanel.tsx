@@ -18,14 +18,17 @@ import {
 } from 'lucide-react';
 import { assetUrl } from './assets';
 import {
+  PACK_GROUPS,
   STORES,
   STORE_CATEGORIES,
+  STORE_LABELS,
   adminRequest,
   formatPercent,
   money,
   priceDisplay,
   resolveImage,
   round2,
+  toStoreId,
 } from './catalog';
 import type { AdminResult, Behavior, CatalogPayload, HeroImages, Language, Localized, Product, StoreId } from './catalog';
 
@@ -144,7 +147,9 @@ function buildProductPayload(draft: Draft): { error: string } | { product: Recor
       discountPercent: round2(discountPercent),
       discountEnabled: draft.discountEnabled,
       maxQty,
-      behavior: draft.store === 'freefire' ? draft.behavior : 'standard',
+      behavior: draft.store === 'freefire' ? (draft.behavior === 'level' || draft.behavior === 'level_all' ? draft.behavior : 'standard')
+        : draft.store === 'pubg' && draft.category === 'packs' ? PACK_GROUPS.find((group) => group === draft.behavior) ?? 'g_extra'
+        : 'standard',
     },
   };
 }
@@ -297,8 +302,8 @@ function AdminPanel({ t, language, initData, catalog, heroImages, onCatalog, onC
         {tab === 'products' && !editDraft && <>
           <div className="admin-filters">
             <label className="admin-field"><span>{t('adminStore')}</span>
-              <select value={store} onChange={(event) => { const next = event.target.value === 'telegram' ? 'telegram' : 'freefire'; setStore(next); setCategory(firstCategory(next)); setConfirmKey(null); }}>
-                {STORES.map((item) => <option key={item} value={item}>{t(item === 'freefire' ? 'storeFreefire' : 'storeTelegram')}</option>)}
+              <select value={store} onChange={(event) => { const next = toStoreId(event.target.value); setStore(next); setCategory(firstCategory(next)); setConfirmKey(null); }}>
+                {STORES.map((item) => <option key={item} value={item}>{STORE_LABELS[item]}</option>)}
               </select>
             </label>
             <label className="admin-field"><span>{t('adminCategory')}</span>
@@ -343,9 +348,9 @@ function AdminPanel({ t, language, initData, catalog, heroImages, onCatalog, onC
           {STORES.map((item) => {
             const current = heroImages[item];
             return <section className="admin-hero-card" key={item}>
-              <h3>{t(item === 'freefire' ? 'adminHeroFreefire' : 'adminHeroTelegram')}</h3>
+              <h3>{t(item === 'freefire' ? 'adminHeroFreefire' : item === 'pubg' ? 'adminHeroPubg' : 'adminHeroTelegram')}</h3>
               <div className="admin-hero-preview">
-                {current ? <img src={resolveImage(current)} alt="" /> : item === 'freefire' ? <img src={assetUrl('ff-icon.png')} alt="" /> : <span className="hero-placeholder small"><Send size={38} /></span>}
+                {current ? <img src={resolveImage(current)} alt="" /> : item !== 'telegram' ? <img src={assetUrl(item === 'pubg' ? 'stores/pubg.webp' : 'ff-icon.png')} alt="" /> : <span className="hero-placeholder small"><Send size={38} /></span>}
               </div>
               {!current && <p>{t('adminHeroDefault')}</p>}
               <div className="admin-actions">
@@ -392,8 +397,8 @@ function ProductForm({ t, draft, busy, onChange, onSave, onCancel, onImageError 
   return <form className="admin-form" onSubmit={(event) => { event.preventDefault(); onSave(); }}>
     <div className="admin-filters">
       <label className="admin-field"><span>{t('adminStore')}</span>
-        <select value={draft.store} onChange={(event) => { const next = event.target.value === 'telegram' ? 'telegram' : 'freefire'; onChange({ ...draft, store: next, category: firstCategory(next), behavior: 'standard' }); }}>
-          {STORES.map((item) => <option key={item} value={item}>{t(item === 'freefire' ? 'storeFreefire' : 'storeTelegram')}</option>)}
+        <select value={draft.store} onChange={(event) => { const next = toStoreId(event.target.value); onChange({ ...draft, store: next, category: firstCategory(next), behavior: 'standard' }); }}>
+          {STORES.map((item) => <option key={item} value={item}>{STORE_LABELS[item]}</option>)}
         </select>
       </label>
       <label className="admin-field"><span>{t('adminCategory')}</span>
@@ -452,6 +457,11 @@ function ProductForm({ t, draft, busy, onChange, onSave, onCancel, onImageError 
         </label>}
       </div>
     </fieldset>
+    {draft.store === 'pubg' && draft.category === 'packs' && <label className="admin-field"><span>{t('adminPackGroup')}</span>
+      <select value={PACK_GROUPS.find((group) => group === draft.behavior) ?? 'g_extra'} onChange={(event) => onChange({ ...draft, behavior: PACK_GROUPS.find((group) => group === event.target.value) ?? 'g_extra' })}>
+        {PACK_GROUPS.map((group) => <option key={group} value={group}>{t(group)}</option>)}
+      </select>
+    </label>}
     <fieldset className="admin-group">
       <legend>{t('adminImage')}</legend>
       <div className="admin-image-row">

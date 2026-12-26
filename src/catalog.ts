@@ -3,8 +3,11 @@ import { assetUrl } from './assets';
 import { DEFAULT_PRODUCTS } from './defaultProducts';
 
 export type Language = 'tj' | 'ru' | 'en';
-export type StoreId = 'freefire' | 'telegram';
-export type Behavior = 'standard' | 'level' | 'level_all';
+export type StoreId = 'freefire' | 'pubg' | 'telegram';
+/** Sub-sections of the PUBG "Spe-Packs" tab; stored in the product's `behavior` field. */
+export const PACK_GROUPS = ['g_elite', 'g_prime', 'g_plus', 'g_weekly', 'g_extra'] as const;
+export type PackGroup = (typeof PACK_GROUPS)[number];
+export type Behavior = 'standard' | 'level' | 'level_all' | PackGroup;
 export type Localized = Record<Language, string>;
 
 export type Product = {
@@ -32,13 +35,24 @@ export type CartLine = { product: Product; quantity: number };
 export type HeroImages = Record<StoreId, string | null>;
 export type CatalogPayload = { products: Product[]; hero: HeroImages; starRate?: number };
 
-export const STORES: StoreId[] = ['freefire', 'telegram'];
+export const STORES: StoreId[] = ['freefire', 'pubg', 'telegram'];
+export const STORE_LABELS: Record<StoreId, string> = { freefire: 'Free Fire', pubg: 'PUBG Mobile', telegram: 'Telegram' };
+
+export function toStoreId(value: unknown): StoreId {
+  return value === 'telegram' || value === 'pubg' ? value : 'freefire';
+}
+
+export function packGroupOf(product: Product): PackGroup {
+  return PACK_GROUPS.find((group) => group === product.behavior) ?? 'g_extra';
+}
 export const STORE_CATEGORIES: Record<StoreId, string[]> = {
   freefire: ['diamonds', 'memberships', 'levelUp'],
+  pubg: ['uc', 'packs', 'wow'],
   telegram: ['stars', 'premium'],
 };
 export const RECENT_KEYS: Record<StoreId, string> = {
   freefire: 'almaz_recent_ff_uids',
+  pubg: 'almaz_recent_pubg_uids',
   telegram: 'almaz_recent_tg_usernames',
 };
 export const MAX_RECENTS = 3;
@@ -100,7 +114,7 @@ export function formatPercent(value: number): string {
 // ---------- selection rules ----------
 
 export function maxQuantity(product: Product): number {
-  if (product.behavior !== 'standard') return 1;
+  if (product.behavior === 'level' || product.behavior === 'level_all') return 1;
   return product.maxQty > 0 ? product.maxQty : 99;
 }
 
@@ -189,7 +203,7 @@ function parseProduct(value: unknown): Product | null {
   const store = value['store'];
   const category = value['category'];
   const price = Number(value['price']);
-  if (typeof key !== 'string' || !key || (store !== 'freefire' && store !== 'telegram')) return null;
+  if (typeof key !== 'string' || !key || (store !== 'freefire' && store !== 'pubg' && store !== 'telegram')) return null;
   if (typeof category !== 'string' || !Number.isFinite(price) || price <= 0) return null;
   const behavior = value['behavior'];
   const compareAt = value['compareAt'];
@@ -206,7 +220,7 @@ function parseProduct(value: unknown): Product | null {
     discountEnabled: value['discountEnabled'] === true,
     image: typeof value['image'] === 'string' ? value['image'] : '',
     maxQty: Math.max(0, Math.floor(Number(value['maxQty']) || 0)),
-    behavior: behavior === 'level' || behavior === 'level_all' ? behavior : 'standard',
+    behavior: behavior === 'level' || behavior === 'level_all' ? behavior : PACK_GROUPS.find((group) => group === behavior) ?? 'standard',
     bulkMinQty: Math.max(0, Math.floor(Number(value['bulkMinQty']) || 0)),
     bulkPrice: typeof bulkPrice === 'number' && bulkPrice > 0 ? bulkPrice : null,
     sort: Number(value['sort']) || 0,
@@ -222,7 +236,7 @@ export function parseCatalog(value: unknown): CatalogPayload | null {
   const hero = isRecord(value['hero']) ? value['hero'] : {};
   const read = (store: StoreId): string | null => (typeof hero[store] === 'string' && hero[store] ? hero[store] : null);
   const rate = isRecord(value['stars']) ? Number(value['stars']['rate']) : NaN;
-  return { products, hero: { freefire: read('freefire'), telegram: read('telegram') }, starRate: rate > 0 ? rate : undefined };
+  return { products, hero: { freefire: read('freefire'), pubg: read('pubg'), telegram: read('telegram') }, starRate: rate > 0 ? rate : undefined };
 }
 
 /** Loads the live catalog; returns null when the server has none, so the built-in catalog stays in use. */

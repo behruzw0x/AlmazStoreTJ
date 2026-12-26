@@ -29,8 +29,9 @@ const statusOf = (value: string): Status => (value === 'completed' || value === 
 
 function rowsOf(order: OrderView, tx: Tx): [string, string][] {
   const telegram = order.store === 'telegram';
+  const nickLabel = order.store === 'pubg' ? tx.nick.replace('FF', 'PUBG') : tx.nick;
   const rows: [string, string][] = [];
-  if (!telegram && order.nickname) rows.push([tx.nick, order.nickname]);
+  if (!telegram && order.nickname) rows.push([nickLabel, order.nickname]);
   rows.push([telegram ? tx.recipient : tx.uid, order.uid]);
   if (telegram) rows.push([tx.userName, order.nickname || order.uid]);
   rows.push([tx.pack, order.pkgName], [tx.time, formatDateTime(order.date)]);
@@ -88,7 +89,7 @@ export default function OrdersPanel({ api, initData, language, orders, focusId, 
       if (!data?.success || !Array.isArray(data.orders)) throw new Error('bad-response');
       const fresh: OrderView[] = data.orders.map((o: Record<string, unknown>) => ({
         id: String(o.order_id || ''), uid: String(o.uid || ''), pkgName: String(o.package_name || ''), price: `${o.price} TJS`,
-        status: String(o.status || 'pending'), date: String(o.created_at || ''), store: o.service_type === 'telegram' ? 'telegram' : 'freefire',
+        status: String(o.status || 'pending'), date: String(o.created_at || ''), store: o.service_type === 'telegram' || o.service_type === 'pubg' ? o.service_type : 'freefire',
         nickname: String(o.nickname || ''), payment: String(o.payment || ''),
       }));
       fresh.forEach((o) => confirmed.add(o.id));

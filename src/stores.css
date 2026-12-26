@@ -1,0 +1,40 @@
+/* Тугмаи «Ивази мағоза» */
+.primary-button.store-switch { width: 100%; max-width: 420px; min-height: 58px; border-radius: 17px; font-size: 16px; letter-spacing: .01em; }
+
+/* Менюи мағозаҳо — ҳамон услуби Hero */
+.store-menu { display: flex; flex-direction: column; justify-content: center; gap: 14px; width: min(560px, 100%); min-height: calc(100vh - 230px); margin: 0 auto; padding: 8px 0; }
+.store-menu .eyebrow { justify-content: center; margin: 0 0 4px; }
+.store-tile { --tone: 74, 182, 255; position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 138px; padding: 20px 20px 20px 24px; overflow: hidden; border: 1px solid var(--line); border-radius: 26px; background: linear-gradient(125deg, rgba(19, 36, 67, .96), rgba(12, 21, 41, .82)); box-shadow: 0 18px 44px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .06); text-align: left; cursor: pointer; animation: tile-in .46s cubic-bezier(.2, .8, .2, 1) both; transition: border-color .2s, scale .2s; }
+.store-tile::before { position: absolute; top: 50%; right: -30px; width: 190px; height: 120px; content: ''; border-radius: 50%; background: rgb(var(--tone)); opacity: .24; filter: blur(42px); transform: translateY(-50%); }
+.store-tile.tile-freefire { --tone: 255, 138, 61; }
+.store-tile.tile-pubg { --tone: 255, 200, 61; }
+.store-tile.current { border-color: rgba(var(--tone), .55); }
+.store-tile:hover { border-color: rgba(var(--tone), .7); }
+.store-tile:active { scale: .98; }
+.store-tile-text { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.store-tile-text strong { font-family: 'Space Grotesk', sans-serif; font-size: 22px; letter-spacing: -.03em; }
+.store-tile-text small { margin-top: 5px; color: var(--muted); font-size: 12px; line-height: 1.45; }
+.store-tile-text i { display: grid; place-items: center; width: 34px; height: 34px; margin-top: 13px; border: 1px solid rgba(var(--tone), .4); border-radius: 11px; background: rgba(var(--tone), .1); color: rgb(var(--tone)); }
+.store-tile-art { position: relative; z-index: 1; display: grid; place-items: center; flex: none; width: 108px; height: 108px; }
+.store-tile-art::before { position: absolute; inset: -6px; content: ''; border: 1px solid rgba(var(--tone), .22); border-radius: 50%; box-shadow: 0 0 0 16px rgba(var(--tone), .045); }
+.store-tile-art img { position: relative; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .45)); }
+.tile-telegram .store-tile-art img { width: 84%; height: 84%; }
+@keyframes tile-in { from { opacity: 0; transform: translateX(72px); } to { opacity: 1; transform: none; } }
+
+/* Профили админ: тугма бо тоҷ */
+.brand-lockup.user-badge.is-admin { flex: 0 1 auto; margin-right: auto; padding: 5px 10px 5px 5px; border: 1px solid rgba(255, 200, 61, .34); border-radius: 999px; background: linear-gradient(120deg, rgba(255, 200, 61, .12), rgba(13, 23, 42, .84) 65%); }
+.is-admin .user-avatar img, .is-admin .user-initial { border-color: #ffc83d; }
+.admin-crown { position: absolute; top: -13px; right: -8px; width: 27px; height: 21px; transform: rotate(20deg); filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .45)); }
+.user-badge-open { flex: none; color: #ffc83d; }
+
+/* PUBG: Spe-Packs */
+.pack-nav { display: flex; gap: 7px; margin: 0 0 6px; overflow-x: auto; scrollbar-width: none; }
+.pack-nav button { flex: none; padding: 8px 13px; border: 1px solid var(--line); border-radius: 999px; background: rgba(12, 21, 38, .74); color: #b9c8df; font-size: 12px; font-weight: 700; cursor: pointer; }
+.pack-section { scroll-margin-top: 14px; padding-top: 18px; }
+.pack-title { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font-family: 'Space Grotesk', sans-serif; font-size: 17px; letter-spacing: -.02em; }
+.pack-title::after { flex: 1; height: 1px; content: ''; background: linear-gradient(90deg, var(--line-strong), transparent); }
+.pack-title small { order: 1; color: var(--muted); font-size: 11px; font-weight: 600; }
+/* Қоидаи «аз 7-ум калонтар»-и Free Fire ба PUBG дахл надорад */
+.store-pubg .product-card:nth-child(n+7) .product-visual img { width: 83%; }
+
+@media (prefers-reduced-motion: reduce) { .store-tile { animation: none; } }

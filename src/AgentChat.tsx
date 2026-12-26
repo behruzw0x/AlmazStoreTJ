@@ -16,12 +16,34 @@ export type AgentState = {
 export const EMPTY_AGENT: AgentState = { used: 0, limit: 5, mode: 'agent', operator_since: null, messages: [] };
 
 // Хатои лимит ҳам ҳолати навро бармегардонад, бинобар ин ҷавобро пурра мехонем
-export async function agentPost(api: string, action: 'state' | 'ask' | 'mode', body: object): Promise<AgentState & { success: boolean; code?: string }> {
+export async function agentPost(api: string, action: 'state' | 'ask' | 'mode', body: object): Promise<AgentState & { success: boolean; code?: string; answer?: string }> {
   const res = await fetch(`${api}/support/agent/${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   return res.json();
 }
 
-export const toAgentState = (d: AgentState): AgentState => ({ used: d.used, limit: d.limit, unlimited: d.unlimited, mode: d.mode, operator_since: d.operator_since, messages: d.messages });
+// Таърихи чат танҳо дар дастгоҳи корбар (барои сарфаи база), 30 паёми охирин
+const historyKey = () => {
+  const app = window.Telegram?.WebApp as { initDataUnsafe?: { user?: { id?: number } } } | undefined;
+  return `astj_agent_chat_${app?.initDataUnsafe?.user?.id ?? 'guest'}`;
+};
+export function readHistory(): AgentState['messages'] {
+  try {
+    const list: unknown = JSON.parse(window.localStorage.getItem(historyKey()) ?? '[]');
+    return Array.isArray(list) ? (list as AgentState['messages']).filter((m) => typeof m?.text === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+function saveExchange(question: string, answer: string): AgentState['messages'] {
+  const now = new Date().toISOString();
+  const id = Date.now();
+  const next: AgentState['messages'] = [...readHistory(), { id, role: 'user' as const, text: question, created_at: now }, { id: id + 1, role: 'agent' as const, text: answer, created_at: now }].slice(-30);
+  try { window.localStorage.setItem(historyKey(), JSON.stringify(next)); } catch { /* storage unavailable */ }
+  return next;
+}
+const dushanbeDay = (value: string) => new Date(new Date(value).getTime() + 5 * 3600 * 1000).toISOString().slice(0, 10);
+
+export const toAgentState = (d: AgentState, messages = readHistory()): AgentState => ({ used: d.used, limit: d.limit, unlimited: d.unlimited, mode: d.mode, operator_since: d.operator_since, messages });
 
 export function AgentCard({ tx, onClick }: { tx: AgentText; onClick: () => void }) {
   return (
@@ -69,8 +91,13 @@ export default function AgentChat({ api, initData, language, tx, offline, state,
     setText('');
     setError('');
     try {
-      const data = await agentPost(api, 'ask', { initData, text: question, lang: language });
-      if (data.messages) onState(toAgentState(data));
+      // Барои фаҳмидани савол танҳо паёмҳои имрӯза фиристода мешаванд
+      const today = dushanbeDay(new Date().toISOString());
+      const history = state.messages.filter((m) => dushanbeDay(m.created_at) === today).slice(-6).map(({ role, text }) => ({ role, text }));
+      const data = await agentPost(api, 'ask', { initData, text: question, lang: language, history });
+      if (typeof data.used === 'number') {
+        onState(toAgentState(data, data.success && data.answer ? saveExchange(question, data.answer) : state.messages));
+      }
       if (!data.success) {
         if (data.code !== 'limit' && data.code !== 'operator') {
           setError(data.code === 'unavailable' ? tx.unavailable : data.code === 'blocked' ? tx.blocked : tx.fail);

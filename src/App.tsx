@@ -7,10 +7,11 @@ import type { OrderView } from './Orders';
 import './orders.css';
 import SupportPanel, { useUnreadSupport } from './Support';
 import UserBadge from './UserBadge';
+import StoreMenu from './StoreMenu';
+import './stores.css';
 import type { ReactNode } from 'react';
 import {
   ArrowLeft,
-  ArrowLeftRight,
   ArrowRight,
   AtSign,
   BadgeCheck,
@@ -26,11 +27,13 @@ import {
   Headphones,
   Info,
   Languages,
-  LayoutGrid,
+  Coins,
+  Gift,
   MessageCircle,
   Music2,
   Package,
   PanelTop,
+  Repeat,
   Send,
   Settings,
   ShieldCheck,
@@ -47,7 +50,9 @@ import { assetUrl } from './assets';
 import {
   ASTJ_API,
   DEFAULT_PRODUCTS,
+  PACK_GROUPS,
   STORE_CATEGORIES,
+  STORE_LABELS,
   addRecent,
   applySelection,
   fetchCatalog,
@@ -59,6 +64,8 @@ import {
   money,
   normalizeUsername,
   orderTotal,
+  packGroupOf,
+  toStoreId,
   priceDisplay,
   readRecents,
   resolveImage,
@@ -427,7 +434,7 @@ function mergeOrders(local: StoredOrder[], fresh: OrderView[]): StoredOrder[] {
   const byId = new Map(local.map((o) => [o.id, o]));
   const merged = fresh.map((o): StoredOrder => {
     const old = byId.get(o.id);
-    return { ...o, pkg: old?.pkg ?? '', store: o.store === 'telegram' ? 'telegram' : 'freefire', nickname: o.nickname || old?.nickname, payment: o.payment || old?.payment };
+    return { ...o, pkg: old?.pkg ?? '', store: toStoreId(o.store), nickname: o.nickname || old?.nickname, payment: o.payment || old?.payment };
   });
   const ids = new Set(fresh.map((o) => o.id));
   return [...merged, ...local.filter((o) => !ids.has(o.id))];
@@ -435,6 +442,9 @@ function mergeOrders(local: StoredOrder[], fresh: OrderView[]): StoredOrder[] {
 
 function CategoryIcon({ category, size }: { category: string; size: number }) {
   if (category === 'diamonds') return <Gem size={size} />;
+  if (category === 'uc') return <Coins size={size} />;
+  if (category === 'packs') return <Gift size={size} />;
+  if (category === 'wow') return <Sparkles size={size} />;
   if (category === 'memberships') return <Ticket size={size} />;
   if (category === 'stars') return <Star size={size} />;
   if (category === 'premium') return <Crown size={size} />;
@@ -450,16 +460,17 @@ function App() {
   // so nothing chosen in one store leaks into the other.
   const [store, setStore] = useState<StoreId>('freefire');
   const [catalog, setCatalog] = useState<Product[]>(DEFAULT_PRODUCTS);
-  const [heroImages, setHeroImages] = useState<HeroImages>({ freefire: null, telegram: null });
-  const [categoryByStore, setCategoryByStore] = useState<Record<StoreId, string>>({ freefire: 'diamonds', telegram: 'stars' });
+  const [heroImages, setHeroImages] = useState<HeroImages>({ freefire: null, pubg: null, telegram: null });
+  const [categoryByStore, setCategoryByStore] = useState<Record<StoreId, string>>({ freefire: 'diamonds', pubg: 'uc', telegram: 'stars' });
   // null — миқдор аз бастаҳои интихобшуда меояд; матн — муштарӣ худаш навиштааст
   const [customStars, setCustomStars] = useState<string | null>(null);
   const [starRate, setStarRate] = useState(STAR_RATE);
-  const [selectionByStore, setSelectionByStore] = useState<Record<StoreId, Record<string, number>>>({ freefire: {}, telegram: {} });
-  const [recipientByStore, setRecipientByStore] = useState<Record<StoreId, string>>({ freefire: '', telegram: '' });
-  const [recents, setRecents] = useState<Record<StoreId, string[]>>(() => ({ freefire: readRecents('freefire'), telegram: readRecents('telegram') }));
+  const [selectionByStore, setSelectionByStore] = useState<Record<StoreId, Record<string, number>>>({ freefire: {}, pubg: {}, telegram: {} });
+  const [recipientByStore, setRecipientByStore] = useState<Record<StoreId, string>>({ freefire: '', pubg: '', telegram: '' });
+  const [recents, setRecents] = useState<Record<StoreId, string[]>>(() => ({ freefire: readRecents('freefire'), pubg: readRecents('pubg'), telegram: readRecents('telegram') }));
   const [isAdmin, setIsAdmin] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [screen, setScreen] = useState<Screen>('catalog');
   const [uidError, setUidError] = useState('');
   const [uidChecking, setUidChecking] = useState(false);
@@ -518,7 +529,7 @@ function App() {
   };
 
   useEffect(() => {
-    if (screen !== 'uid' || store !== 'freefire') return;
+    if (screen !== 'uid' || store === 'telegram') return;
     const normalized = uid.trim();
     if (!/^\d{5,12}$/.test(normalized)) {
       setUidChecking(false);
@@ -538,7 +549,7 @@ function App() {
           const response = await fetch(`${ASTJ_API}/api/check-uid`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ uid: normalized }),
+            body: JSON.stringify({ uid: normalized, game: store }),
             signal: controller.signal,
           });
           const result: unknown = await response.json().catch(() => null);
@@ -704,8 +715,18 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
     setSelectionByStore((current) => ({ ...current, [store]: applySelection(storeProducts, current[store], key, nextQuantity) }));
   };
 
-  const switchStore = (): void => {
-    setStore((current) => (current === 'freefire' ? 'telegram' : 'freefire'));
+  const openStoreMenu = (): void => {
+    setScreen('catalog');
+    setMenuOpen(true);
+    window.scrollTo(0, 0);
+  };
+
+  const enterStore = (next: StoreId): void => {
+    setMenuOpen(false);
+    window.scrollTo(0, 0);
+    if (next === store && screen === 'catalog') return;
+    setStore(next);
+    setUidNickname('');
     setPayableTotal(null);
     setCustomStars(null);
     setPayment(null);
@@ -718,7 +739,7 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
     setScreen('catalog');
   };
 
-    const continueFromCatalog = (): void => {
+  const continueFromCatalog = (): void => {
     if (isTelegram && customStars && !isStarAmount(Number(customStars))) {
       showToast(starError(language));
       return;
@@ -892,7 +913,17 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
   };
 
   const heroImage = heroImages[store];
-  const brandSub = t(isTelegram ? 'tgBrandSub' : 'brandSub');
+  const isPubg = store === 'pubg';
+  const brandSub = t(isTelegram ? 'tgBrandSub' : isPubg ? 'pubgBrandSub' : 'brandSub');
+  const hero = isTelegram
+    ? { eyebrow: 'tgHeroEyebrow', title: 'tgHeroTitle', sub: 'tgHeroSub', caption: 'tgHeroCaption' }
+    : isPubg
+      ? { eyebrow: 'pubgHeroEyebrow', title: 'pubgHeroTitle', sub: 'pubgHeroSub', caption: 'pubgHeroCaption' }
+      : { eyebrow: 'heroEyebrow', title: 'heroTitle', sub: 'heroSub', caption: 'heroCaption' };
+  const packSections = category === 'packs'
+    ? PACK_GROUPS.map((group) => ({ group, items: currentCategoryProducts.filter((product) => packGroupOf(product) === group) })).filter((section) => section.items.length > 0)
+    : [];
+  const renderCard = (product: Product) => <ProductCard key={product.key} product={product} language={language} t={t} quantity={selection[product.key] ?? 0} onSelect={setSelectionForProduct} />;
 
   const navIndex = supportOpen ? 2 : settingsOpen ? 3 : ordersOpen ? 1 : screen === 'catalog' ? 0 : -1;
 
@@ -903,9 +934,9 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
       {snowEnabled && <Snow />}
       <audio ref={audioRef} src={assetUrl('freefire-bg.mp3')} preload="auto" loop aria-hidden="true" />
       <header className="site-header">
-        <UserBadge onClick={() => { setOrdersOpen(false); setSettingsOpen(false); setSupportOpen(false); setScreen('catalog'); }} />
+        <UserBadge admin={isAdmin} adminLabel={t('adminPanel')} onClick={() => { setOrdersOpen(false); setSettingsOpen(false); setSupportOpen(false); if (isAdmin) setAdminOpen(true); else { setMenuOpen(false); setScreen('catalog'); } }} />
         <div className="header-actions">
-          <span className={`auth-status ${authStatus}`}><span className="status-dot" />{authStatus === 'ready' ? t('connected') : t('openInTelegram')}</span>
+          {!menuOpen && <span className={`auth-status ${authStatus}`}><span className="status-dot" />{authStatus === 'ready' ? t('connected') : t('openInTelegram')}</span>}
           <select className="language-select" value={language} onChange={(event) => setLanguage(event.target.value as Language)} aria-label={t('language')}>
             <option value="tj">TJ</option><option value="ru">RU</option><option value="en">EN</option>
           </select>
@@ -914,18 +945,16 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
       </header>
 
       <main className="main-content">
-        {screen === 'catalog' && <>
+        {menuOpen && <StoreMenu current={store} t={t} onSelect={enterStore} />}
+        {!menuOpen && screen === 'catalog' && <>
           <section className="hero-section" key={`hero-${store}`}>
             <div className="hero-copy">
-              <p className="eyebrow"><Sparkles size={14} /> {t(isTelegram ? 'tgHeroEyebrow' : 'heroEyebrow')}</p>
-              <h1>{t(isTelegram ? 'tgHeroTitle' : 'heroTitle')}</h1>
-              <p className="hero-subtitle">{t(isTelegram ? 'tgHeroSub' : 'heroSub')}</p>
-              <p className="hero-caption">{t(isTelegram ? 'tgHeroCaption' : 'heroCaption')}</p>
+              <p className="eyebrow"><Sparkles size={14} /> {t(hero.eyebrow)}</p>
+              <h1>{t(hero.title)}</h1>
+              <p className="hero-subtitle">{t(hero.sub)}</p>
+              <p className="hero-caption">{t(hero.caption)}</p>
               <div className="hero-actions">
-                <div className="hero-buttons">
-                  <button className="primary-button store-switch" type="button" onClick={switchStore} title={t('switchStore')}>{t(isTelegram ? 'storeFreefire' : 'storeTelegram')} <ArrowLeftRight size={17} /></button>
-                  {isAdmin && <button className="primary-button admin-button" type="button" onClick={() => setAdminOpen(true)}><LayoutGrid size={17} /> {t('adminPanel')}</button>}
-                </div>
+                <button className="primary-button store-switch" type="button" onClick={openStoreMenu}><Repeat size={20} /> {t('changeStore')}</button>
                 <span className="secure-note"><ShieldCheck size={15} /> {authStatus === 'ready' ? t('connected') : t('openInTelegram')}</span>
               </div>
             </div>
@@ -934,8 +963,8 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
                 ? <img className="hero-custom" src={resolveImage(heroImage)} alt="" />
                 : isTelegram
                   ? <div className="hero-placeholder"><Send size={72} strokeWidth={1.8} /><span className="hero-placeholder-star"><Star size={26} /></span></div>
-                  : <img src={assetUrl('ff-icon.png')} alt="" />}
-            <span className="hero-chip">{isTelegram ? <Send size={14} /> : <Gem size={14} />} ASTJ</span></div>
+                  : <img src={assetUrl(isPubg ? 'stores/pubg.webp' : 'ff-icon.png')} alt="" />}
+            <span className="hero-chip">{isTelegram ? <Send size={14} /> : isPubg ? <Coins size={14} /> : <Gem size={14} />} ASTJ</span></div>
           </section>
 
           <section className="catalog-section" aria-labelledby="catalog-title" key={`catalog-${store}`}>
@@ -946,26 +975,32 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
             {category === 'levelUp' && <div className="level-note"><Info size={16} /><span>{t('levelNote')}</span></div>}
             {category === 'premium' && <div className="level-note premium-note"><Info size={16} /><span>{t('premiumNote')}</span></div>}
             {isTelegram && category === 'stars' && <StarAmount language={language} value={starValue} total={starTotal} rate={starRate} currency={t('currency')} onChange={onStarAmount} />}
-            <div className="product-grid">{currentCategoryProducts.map((product) => <ProductCard key={product.key} product={product} language={language} t={t} quantity={selection[product.key] ?? 0} onSelect={setSelectionForProduct} />)}</div>
+            {category === 'packs' ? <>
+              <div className="pack-nav">{packSections.map(({ group }) => <button key={group} type="button" onClick={() => document.getElementById(`pack-${group}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{t(group)}</button>)}</div>
+              {packSections.map(({ group, items }) => <section className="pack-section" id={`pack-${group}`} key={group}>
+                <h3 className="pack-title"><span>{t(group)}</span><small>{items.length}</small></h3>
+                <div className="product-grid">{items.map(renderCard)}</div>
+              </section>)}
+            </> : <div className="product-grid">{currentCategoryProducts.map(renderCard)}</div>}
           </section>
           <section className="trust-strip"><div><ShieldCheck size={20} /><span><strong>{t('connected')}</strong><small>{brandSub}</small></span></div><div><WalletCards size={20} /><span><strong>{t('payAlif')}</strong><small>{t('payDC')}</small></span></div><div role="button" tabIndex={0} onClick={openSupport}><Headphones size={20} /><span><strong>{t('support')}</strong><small>{t('openSupport')}</small></span></div></section>
         </>}
 
-        {screen !== 'catalog' && <OrderScreen screen={screen} store={store} recents={recents[store]} submitting={submitting} t={t} language={language} selectedItems={selectedItems} totalLabel={totalLabel} uid={uid} uidError={uidError} uidChecking={uidChecking} uidNickname={uidNickname} uidCheckError={uidCheckError} uidVerifiedFor={uidVerifiedFor} payment={payment} error={error} setUid={setUid} onBack={stepBack} onUidContinue={continueFromUid} onPaymentSelect={choosePayment} onPaymentContinue={continueFromPayment} />}
+        {!menuOpen && screen !== 'catalog' && <OrderScreen screen={screen} store={store} recents={recents[store]} submitting={submitting} t={t} language={language} selectedItems={selectedItems} totalLabel={totalLabel} uid={uid} uidError={uidError} uidChecking={uidChecking} uidNickname={uidNickname} uidCheckError={uidCheckError} uidVerifiedFor={uidVerifiedFor} payment={payment} error={error} setUid={setUid} onBack={stepBack} onUidContinue={continueFromUid} onPaymentSelect={choosePayment} onPaymentContinue={continueFromPayment} />}
 
       </main>
 
       <nav className="bottom-nav" aria-label="Primary navigation">
         <span className="nav-pill" aria-hidden="true" style={{ transform: `translateX(calc(${Math.max(navIndex, 0)} * (100% + 4px)))`, opacity: navIndex < 0 ? 0 : 1 }} />
-        <button type="button" className={navIndex === 0 ? 'active' : ''} onClick={() => { if (ordersOpen || settingsOpen || supportOpen) { setOrdersOpen(false); setSettingsOpen(false); setSupportOpen(false); } else { setScreen('catalog'); } }}>{isTelegram ? <Send size={19} /> : <Gem size={19} />}<span>{isTelegram ? t('storeTelegram') : t('diamonds')}</span></button>
+        <button type="button" className={navIndex === 0 ? 'active' : ''} onClick={() => { if (ordersOpen || settingsOpen || supportOpen) { setOrdersOpen(false); setSettingsOpen(false); setSupportOpen(false); } else { setMenuOpen(false); setScreen('catalog'); } }}>{isTelegram ? <Send size={19} /> : isPubg ? <Coins size={19} /> : <Gem size={19} />}<span>{isTelegram ? STORE_LABELS.telegram : isPubg ? 'UC' : t('diamonds')}</span></button>
         <button type="button" className={navIndex === 1 ? 'active' : ''} onClick={() => { setSettingsOpen(false); setSupportOpen(false); setFocusOrder(null); setOrdersOpen(true); }}><Package size={19} /><span>{t('orders')}</span></button>
         <button type="button" className={navIndex === 2 ? 'active' : ''} onClick={openSupport}><MessageCircle size={19} />{supportUnread && <i className="nav-dot" />}<span>{t('support')}</span></button>
         <button type="button" className={navIndex === 3 ? 'active' : ''} onClick={() => { setOrdersOpen(false); setSupportOpen(false); setSettingsOpen(true); }}><Settings size={19} /><span>{t('settings')}</span></button>
       </nav>
 
-      {hasSelection && screen === 'catalog' && <div className="checkout-dock"><div><small>{t('orderSummary')}</small><strong>{selectedItems.length} · {totalLabel}</strong></div><button className="primary-button compact" type="button" onClick={continueFromCatalog}>{t('continue')} <ArrowRight size={16} /></button></div>}
+      {hasSelection && !menuOpen && screen === 'catalog' && <div className="checkout-dock"><div><small>{t('orderSummary')}</small><strong>{selectedItems.length} · {totalLabel}</strong></div><button className="primary-button compact" type="button" onClick={continueFromCatalog}>{t('continue')} <ArrowRight size={16} /></button></div>}
 
-      {ordersOpen && <OrdersPanel api={ASTJ_API} initData={initData} language={language} orders={orders} focusId={focusOrder} onClose={() => { setOrdersOpen(false); setFocusOrder(null); }} onNewOrder={() => { setOrdersOpen(false); setFocusOrder(null); resetOrder(); }} onProblem={(id) => { setSupportOrder(id); openSupport(); }} onSync={syncOrders} />}
+      {ordersOpen && <OrdersPanel api={ASTJ_API} initData={initData} language={language} orders={orders} focusId={focusOrder} onClose={() => { setOrdersOpen(false); setFocusOrder(null); }} onNewOrder={() => { setOrdersOpen(false); setFocusOrder(null); setMenuOpen(false); resetOrder(); }} onProblem={(id) => { setSupportOrder(id); openSupport(); }} onSync={syncOrders} />}
       {supportOpen && <SupportPanel api={ASTJ_API} initData={initData} language={language} orderId={supportOrder} onClose={() => { setSupportOpen(false); setSupportOrder(null); }} />}
       {settingsOpen && <SettingsPanel onSupport={openSupport} language={language} t={t} snowEnabled={snowEnabled} musicEnabled={musicEnabled} openFaq={openFaq} setLanguage={setLanguage} setSnowEnabled={setSnowEnabled} setMusicEnabled={setMusicEnabled} setOpenFaq={setOpenFaq} onClose={() => setSettingsOpen(false)} />}
       {adminOpen && isAdmin && <AdminPanel t={t} language={language} initData={initData} catalog={catalog} heroImages={heroImages} onCatalog={applyCatalog} onClose={() => setAdminOpen(false)} />}
@@ -1022,7 +1057,7 @@ type OrderScreenProps = {
 function OrderScreen({ screen, store, recents, submitting, t, language, selectedItems, totalLabel, uid, uidError, uidChecking, uidNickname, uidCheckError, uidVerifiedFor, payment, error, setUid, onBack, onUidContinue, onPaymentSelect, onPaymentContinue }: OrderScreenProps) {
   const step = screen === 'uid' ? 1 : 2;
   const isTelegram = store === 'telegram';
-  return <section className="order-screen"><div className="order-header"><button className="back-button" type="button" onClick={onBack}><ArrowLeft size={18} /> {t('back')}</button><span className="step-count">0{step} / 03</span></div><div className="order-layout"><div className="order-copy"><p className="eyebrow"><Sparkles size={14} /> {t('orderSummary')}</p><h1>{screen === 'uid' ? t(isTelegram ? 'tgUserTitle' : 'uidTitle') : t('paymentTitle')}</h1><p>{screen === 'uid' ? t(isTelegram ? 'tgUserHint' : 'uidHint') : t('paymentHint')}</p><div className="order-summary-card"><div className="summary-label"><Clipboard size={15} /> {t('orderSummary')}</div>{selectedItems.map(({ product, quantity }) => <div className="summary-line" key={product.key}><span>{product.name[language]} × {quantity}</span><strong>{money(lineTotal(product, quantity))} {t('currency')}</strong></div>)}<div className="summary-total"><span>{t('total')}</span><strong>{totalLabel}</strong></div></div></div><div className="order-card">
+  return <section className="order-screen"><div className="order-header"><button className="back-button" type="button" onClick={onBack}><ArrowLeft size={18} /> {t('back')}</button><span className="step-count">0{step} / 03</span></div><div className="order-layout"><div className="order-copy"><p className="eyebrow"><Sparkles size={14} /> {t('orderSummary')}</p><h1>{screen === 'uid' ? t(isTelegram ? 'tgUserTitle' : 'uidTitle') : t('paymentTitle')}</h1><p>{screen === 'uid' ? t(isTelegram ? 'tgUserHint' : store === 'pubg' ? 'pubgUidHint' : 'uidHint') : t('paymentHint')}</p><div className="order-summary-card"><div className="summary-label"><Clipboard size={15} /> {t('orderSummary')}</div>{selectedItems.map(({ product, quantity }) => <div className="summary-line" key={product.key}><span>{product.name[language]} × {quantity}</span><strong>{money(lineTotal(product, quantity))} {t('currency')}</strong></div>)}<div className="summary-total"><span>{t('total')}</span><strong>{totalLabel}</strong></div></div></div><div className="order-card">
     {screen === 'uid' && <div className="form-stack"><label className="field-label" htmlFor="player-uid">{isTelegram ? t('tgUserLabel') : 'UID'}</label><div className={`input-wrap ${uidError ? 'has-error' : ''}`}>{isTelegram ? <AtSign size={18} /> : <UserRound size={18} />}{isTelegram ? <input id="player-uid" type="text" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={60} value={uid} onChange={(event) => setUid(event.target.value.replace(/\s/g, ''))} placeholder={t('tgUserPlaceholder')} autoFocus /> : <input id="player-uid" inputMode="numeric" maxLength={12} value={uid} onChange={(event) => setUid(event.target.value.replace(/\D/g, ''))} placeholder={t('uidPlaceholder')} autoFocus />}</div>{uidError && <p className="field-error"><CircleAlert size={14} /> {uidError}</p>}{!isTelegram && uid.length > 0 && <div className="uid-check-box" style={{ border: `1px solid ${uidNickname ? 'rgba(34,197,94,.60)' : 'rgba(234,179,8,.65)'}`, background: uidNickname ? 'rgba(34,197,94,.10)' : 'rgba(234,179,8,.10)', color: uidNickname ? '#16a34a' : '#ca8a04', borderRadius: 12, padding: '11px 13px', fontSize: 13, lineHeight: 1.5 }} role="status" aria-live="polite">{uidChecking ? 'Санҷиши аккаунт...' : uidNickname ? <><Check size={16} /> Никнейм: <strong>{uidNickname}</strong></> : uidCheckError ? uidCheckError : /^\d{5,12}$/.test(uid) ? 'Санҷиши аккаунт...' : 'UID бояд аз 5 то 12 рақам бошад.'}</div>}{recents.length > 0 && <div className="recent-recipients"><span>{t('recentRecipients')}</span><div>{recents.map((item) => <button type="button" key={item} className={uid === item ? 'active' : ''} onClick={() => setUid(item)}>{isTelegram ? `@${item}` : item}</button>)}</div></div>}<button className="primary-button full" type="button" disabled={isTelegram ? false : uidChecking || !uidNickname || uidVerifiedFor !== uid.trim()} onClick={onUidContinue}>{uidChecking ? 'Санҷиши UID…' : t('continue')} <ArrowRight size={17} /></button></div>}
     {screen === 'payment' && <div className="form-stack"><PaymentOption method="alif" selected={payment === 'alif'} icon={<img src={assetUrl('products/payment-alif.webp')} alt="" />} label={t('payAlif')} onClick={() => onPaymentSelect('alif')} /><PaymentOption method="dc" selected={payment === 'dc'} icon={<img src={assetUrl('products/payment-dc.webp')} alt="" />} label={t('payDC')} onClick={() => onPaymentSelect('dc')} /><PaymentOption method="other" selected={payment === 'other'} icon={<Banknote size={22} />} label={t('payOther')} onClick={() => onPaymentSelect('other')} /><div className="payment-reminder"><Info size={16} /><span>{t('exactAmount')} <strong>{totalLabel}</strong></span></div>{error && <p className="field-error"><CircleAlert size={14} /> {error}</p>}<button className="primary-button full" type="button" disabled={!payment || submitting} onClick={() => void onPaymentContinue()}>{submitting ? t('sending') : t('continueToPay')} <ArrowRight size={17} /></button></div>}
   </div></div></section>;
