@@ -81,7 +81,7 @@ export default function Snow() {
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       // Ҳангоми кушодани клавиатура танҳо баландӣ иваз мешавад: барфро аз нав намесозем.
       if (width !== oldWidth) {
-        const total = Math.min(320, Math.round((width * height) / 1550));
+        const total = Math.min(390, Math.round((width * height) / 1350));
         flakes = Array.from({ length: total }, (_, index) => createFlake(index, total));
       }
     };
