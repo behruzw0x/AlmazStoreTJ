@@ -17,7 +17,7 @@
 .store-tile-art { position: relative; z-index: 1; display: grid; place-items: center; flex: none; width: 108px; height: 108px; }
 .store-tile-art::before { position: absolute; inset: -6px; content: ''; border: 1px solid rgba(var(--tone), .22); border-radius: 50%; box-shadow: 0 0 0 16px rgba(var(--tone), .045); }
 .store-tile-art img { position: relative; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .45)); }
-.tile-freefire .store-tile-art img { transform: scale(1.18); }
+.tile-freefire .store-tile-art img { transform: translateY(-12px) scale(1.18); }
 .tile-telegram .store-tile-art img { width: 84%; height: 84%; }
 @keyframes tile-in { from { opacity: 0; transform: translateX(72px); } to { opacity: 1; transform: none; } }
 
