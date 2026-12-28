@@ -7,15 +7,39 @@ const random = (min: number, max: number): number => min + Math.random() * (max 
 // Як бор расми донаи барфи нарм месозем ва баъд онро такрор мекашем (барои телефон сабук).
 function makeSprite(softness: number): HTMLCanvasElement {
   const sprite = document.createElement('canvas');
-  sprite.width = sprite.height = 64;
+  sprite.width = sprite.height = 96;
   const ctx = sprite.getContext('2d');
   if (ctx) {
-    const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-    gradient.addColorStop(0, 'rgba(255,255,255,1)');
-    gradient.addColorStop(softness, 'rgba(235,247,255,0.85)');
-    gradient.addColorStop(1, 'rgba(215,240,255,0)');
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, 64, 64);
+    const glow = ctx.createRadialGradient(48, 48, 2, 48, 48, 46);
+    glow.addColorStop(0, `rgba(255,255,255,${0.24 + softness * 0.35})`);
+    glow.addColorStop(0.38, 'rgba(231,244,255,0.16)');
+    glow.addColorStop(1, 'rgba(215,240,255,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, 96, 96);
+    // Slightly irregular six-armed ice crystal, not a uniform plastic-looking dot.
+    ctx.save();
+    ctx.translate(48, 48);
+    ctx.strokeStyle = 'rgba(255,255,255,0.88)';
+    ctx.lineCap = 'round';
+    ctx.lineWidth = softness > 0.4 ? 2.1 : 1.25;
+    for (let arm = 0; arm < 6; arm++) {
+      ctx.save();
+      ctx.rotate((Math.PI * 2 * arm) / 6);
+      ctx.beginPath();
+      ctx.moveTo(0, -3);
+      ctx.lineTo(0, -34);
+      ctx.moveTo(0, -21);
+      ctx.lineTo(-6, -27);
+      ctx.moveTo(0, -21);
+      ctx.lineTo(6, -27);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.95)';
+    ctx.beginPath();
+    ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   }
   return sprite;
 }
@@ -28,8 +52,8 @@ export default function Snow() {
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
 
-    const crisp = makeSprite(0.55);
-    const blurry = makeSprite(0.15);
+    const crisp = makeSprite(0.62);
+    const blurry = makeSprite(0.18);
     let width = 0;
     let height = 0;
     let flakes: Flake[] = [];
@@ -57,7 +81,7 @@ export default function Snow() {
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       // Ҳангоми кушодани клавиатура танҳо баландӣ иваз мешавад: барфро аз нав намесозем.
       if (width !== oldWidth) {
-        const total = Math.min(170, Math.round((width * height) / 2800));
+        const total = Math.min(320, Math.round((width * height) / 1550));
         flakes = Array.from({ length: total }, (_, index) => createFlake(index, total));
       }
     };
@@ -78,7 +102,7 @@ export default function Snow() {
         if (flake.x > width + 30) flake.x = -30;
         if (flake.x < -30) flake.x = width + 30;
         const x = flake.x + Math.sin(time * flake.spin + flake.phase) * flake.swing;
-        const size = flake.r * 2.6;
+        const size = flake.r * (flake.r > 3.5 ? 3.2 : 2.9);
         ctx.globalAlpha = flake.alpha;
         ctx.drawImage(flake.r > 3.5 ? blurry : crisp, x - size / 2, flake.y - size / 2, size, size);
       }

@@ -40,3 +40,72 @@
 body:not(.app-revealed) .store-tile { animation-play-state: paused; }
 
 @media (prefers-reduced-motion: reduce) { .store-tile { animation: none; } }
+
+
+/* Home announcements: slim, clickable rows above the four-store selector. */
+.store-news { display: grid; gap: 8px; margin: 0 auto 18px; width: min(560px, 100%); }
+.store-news-card { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 62px; padding: 9px 13px; border: 1px solid var(--line); border-radius: 15px; background: linear-gradient(110deg, rgba(18, 35, 64, .94), rgba(12, 22, 41, .88)); color: #eef6ff; text-align: left; cursor: pointer; box-shadow: 0 8px 24px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.04); transition: border-color .2s, transform .2s; }
+.store-news-card:active { transform: scale(.99); }
+.store-news-card > span:nth-child(2) { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 3px; }
+.store-news-card strong { font-family: 'Space Grotesk', sans-serif; font-size: 14px; }
+.store-news-card small { color: var(--muted); font-size: 11px; }
+.store-news-card > svg { color: #80cfff; }
+.store-news-icon { display: grid; flex: none; place-items: center; width: 37px; height: 37px; border: 1px solid rgba(100,190,255,.25); border-radius: 12px; background: rgba(65,153,255,.12); color: #80cfff; }
+.agent-news { border-color: rgba(120,154,255,.28); }
+.guide-news { border-color: rgba(115,215,190,.22); }
+.guide-news .store-news-icon { color: #83e2c4; background: rgba(70,190,155,.1); border-color: rgba(115,215,190,.22); }
+.store-menu { min-height: auto; justify-content: flex-start; gap: 11px; padding: 8px 0 28px; }
+.store-menu .eyebrow { margin-bottom: 1px; }
+.store-tile { min-height: 120px; padding-top: 15px; padding-bottom: 15px; }
+.store-tile-art { width: 92px; height: 92px; }
+
+/* Guide modal follows the app's existing dark glass-panel language. */
+.guide-overlay { position: fixed; z-index: 45; inset: 0; display: grid; place-items: center; padding: 18px; }
+.guide-backdrop { position: absolute; inset: 0; border: 0; background: rgba(3,8,17,.78); backdrop-filter: blur(9px); }
+.guide-panel { position: relative; display: flex; flex-direction: column; width: min(620px, 100%); max-height: min(88vh, 900px); padding: 20px; overflow: hidden; border: 1px solid var(--line-strong); border-radius: 24px; background: linear-gradient(145deg, #101e35, #0a1425 75%); box-shadow: 0 28px 90px rgba(0,0,0,.55); }
+.guide-panel > header { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-bottom: 14px; }
+.guide-panel > header small { color: #6ccaff; font-size: 9px; font-weight: 800; letter-spacing: .17em; }
+.guide-panel h2 { margin: 5px 0 0; font-family: 'Space Grotesk', sans-serif; font-size: 23px; letter-spacing: -.04em; }
+.guide-panel > header button { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 11px; background: rgba(255,255,255,.04); color: #dce9fa; }
+.guide-steps { display: grid; gap: 11px; overflow-y: auto; padding: 2px 2px 14px; }
+.guide-step { display: grid; grid-template-columns: 112px minmax(0,1fr); align-items: center; gap: 14px; padding: 10px; border: 1px solid rgba(142,180,225,.13); border-radius: 16px; background: rgba(255,255,255,.025); }
+.guide-step-image { position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 12px; background: #09162a; }
+.guide-step-image img { width: 100%; height: 100%; object-fit: cover; }
+.guide-step-image > span { position: absolute; right: 6px; bottom: 6px; display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid rgba(130,205,255,.35); border-radius: 9px; background: rgba(5,15,30,.85); color: #8bd5ff; }
+.guide-step-copy small { color: #72caff; font-size: 9px; font-weight: 800; letter-spacing: .13em; }
+.guide-step-copy h3 { margin: 4px 0 5px; font-size: 14px; }
+.guide-step-copy p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
+@media (max-width: 430px) {
+  .store-tile { min-height: 108px; }
+  .store-tile-art { width: 78px; height: 78px; }
+  .store-tile-text strong { font-size: 19px; }
+  .guide-panel { padding: 15px; }
+  .guide-step { grid-template-columns: 88px minmax(0,1fr); gap: 10px; padding: 8px; }
+  .guide-step-copy h3 { font-size: 12px; }
+  .guide-step-copy p { font-size: 10px; }
+}
+
+/* Natural snow caps build up, then slide off one edge in a 5.6-second cycle. */
+@keyframes snow-cap-build {
+  0%, 10% { opacity: 0; transform: translateY(7px) scaleX(.84); }
+  38%, 68% { opacity: .96; transform: translateY(0) scaleX(1); }
+  77% { opacity: 1; transform: translate(4px, 1px) rotate(2deg); }
+  92%, 100% { opacity: 0; transform: translate(28px, 19px) rotate(13deg) scale(.78); }
+}
+@keyframes snow-cap-shed {
+  0%, 65% { opacity: 0; transform: translate(-8px,-5px) rotate(-10deg); }
+  76% { opacity: .9; transform: translate(0,0) rotate(0); }
+  96%,100% { opacity: 0; transform: translate(34px,22px) rotate(20deg); }
+}
+.snow-enabled .bottom-nav button { position: relative; overflow: visible; }
+.snow-enabled .bottom-nav button::before { position: absolute; z-index: 3; top: -5px; left: 7px; right: 7px; height: 11px; content: ''; pointer-events: none; border-radius: 55% 45% 42% 35%; background: radial-gradient(ellipse at 30% 70%, #fff 0 14%, #eaf5ff 38%, rgba(198,224,246,.9) 68%, rgba(190,216,239,0) 100%); filter: drop-shadow(0 2px 2px rgba(0,0,0,.28)); opacity: 0; animation: snow-cap-build 5.6s ease-in-out infinite; }
+.snow-enabled .bottom-nav button::after { position: absolute; z-index: 4; top: -4px; right: 4px; width: 18px; height: 20px; content: ''; pointer-events: none; border-radius: 45% 20% 70% 50%; background: linear-gradient(145deg, #f9fdff, #c8dced 75%); filter: drop-shadow(1px 3px 2px rgba(0,0,0,.22)); opacity: 0; animation: snow-cap-shed 5.6s ease-in-out infinite; }
+.snow-enabled .bottom-nav button:nth-of-type(2)::before, .snow-enabled .bottom-nav button:nth-of-type(2)::after { animation-delay: .12s; }
+.snow-enabled .bottom-nav button:nth-of-type(3)::before, .snow-enabled .bottom-nav button:nth-of-type(3)::after { animation-delay: .24s; }
+.snow-enabled .bottom-nav button:nth-of-type(4)::before, .snow-enabled .bottom-nav button:nth-of-type(4)::after { animation-delay: .36s; }
+/* Guide copy sits directly below its illustration, as requested. */
+.guide-step { grid-template-columns: 1fr; gap: 10px; }
+.guide-step-image { width: 100%; max-height: 190px; aspect-ratio: 16 / 9; }
+.guide-step-image img { object-position: center; }
+.guide-step-copy { padding: 0 3px 3px; }
+@media (max-width: 430px) { .guide-step { grid-template-columns: 1fr; } }

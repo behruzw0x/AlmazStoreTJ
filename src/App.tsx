@@ -3,7 +3,7 @@ import Snow from './Snow';
 import StarAmount, { STAR_KEY, STAR_RATE, customStarsProduct, isStarAmount, starError, starsInPack } from './StarAmount';
 import OrdersPanel from './Orders';
 import ReviewModal from './ReviewModal';
-import type { OrderView } from './Orders';
+import type { OrderView, OrderStats } from './Orders';
 import './orders.css';
 import SupportPanel, { useUnreadSupport } from './Support';
 import UserBadge from './UserBadge';
@@ -34,7 +34,6 @@ import {
   Music2,
   Package,
   PanelTop,
-  Repeat,
   Send,
   Settings,
   ShieldCheck,
@@ -446,6 +445,8 @@ function CategoryIcon({ category, size }: { category: string; size: number }) {
   if (category === 'uc') return <Coins size={size} />;
   if (category === 'packs') return <Gift size={size} />;
   if (category === 'wow') return <Sparkles size={size} />;
+  if (category === 'golds') return <Coins size={size} />;
+  if (category === 'passes') return <Ticket size={size} />;
   if (category === 'memberships') return <Ticket size={size} />;
   if (category === 'stars') return <Star size={size} />;
   if (category === 'premium') return <Crown size={size} />;
@@ -457,18 +458,18 @@ function App() {
     const saved = getStored('almaz_lang', 'tj');
     return saved === 'ru' || saved === 'en' ? saved : 'tj';
   });
-  // Two stores share one shell. Category, selection and recipient are kept per store
+  // Four stores share one shell. Category, selection and recipient are kept per store
   // so nothing chosen in one store leaks into the other.
   const [store, setStore] = useState<StoreId>('freefire');
   const [catalog, setCatalog] = useState<Product[]>(DEFAULT_PRODUCTS);
-  const [heroImages, setHeroImages] = useState<HeroImages>({ freefire: null, pubg: null, telegram: null });
-  const [categoryByStore, setCategoryByStore] = useState<Record<StoreId, string>>({ freefire: 'diamonds', pubg: 'uc', telegram: 'stars' });
+  const [heroImages, setHeroImages] = useState<HeroImages>({ freefire: null, pubg: null, bloodstrike: null, telegram: null });
+  const [categoryByStore, setCategoryByStore] = useState<Record<StoreId, string>>({ freefire: 'diamonds', pubg: 'uc', bloodstrike: 'golds', telegram: 'stars' });
   // null — миқдор аз бастаҳои интихобшуда меояд; матн — муштарӣ худаш навиштааст
   const [customStars, setCustomStars] = useState<string | null>(null);
   const [starRate, setStarRate] = useState(STAR_RATE);
-  const [selectionByStore, setSelectionByStore] = useState<Record<StoreId, Record<string, number>>>({ freefire: {}, pubg: {}, telegram: {} });
-  const [recipientByStore, setRecipientByStore] = useState<Record<StoreId, string>>({ freefire: '', pubg: '', telegram: '' });
-  const [recents, setRecents] = useState<Record<StoreId, string[]>>(() => ({ freefire: readRecents('freefire'), pubg: readRecents('pubg'), telegram: readRecents('telegram') }));
+  const [selectionByStore, setSelectionByStore] = useState<Record<StoreId, Record<string, number>>>({ freefire: {}, pubg: {}, bloodstrike: {}, telegram: {} });
+  const [recipientByStore, setRecipientByStore] = useState<Record<StoreId, string>>({ freefire: '', pubg: '', bloodstrike: '', telegram: '' });
+  const [recents, setRecents] = useState<Record<StoreId, string[]>>(() => ({ freefire: readRecents('freefire'), pubg: readRecents('pubg'), bloodstrike: readRecents('bloodstrike'), telegram: readRecents('telegram') }));
   const [isAdmin, setIsAdmin] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
   // Апп бо менюи мағозаҳо (экрани асосӣ) кушода мешавад
@@ -484,6 +485,8 @@ function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [ordersOpen, setOrdersOpen] = useState(false);
   const [orders, setOrders] = useState<StoredOrder[]>(readOrders);
+  const [orderStats, setOrderStats] = useState<OrderStats | undefined>(undefined);
+  const [supportInitialView, setSupportInitialView] = useState<'home' | 'agent'>('home');
   const [snowEnabled, setSnowEnabled] = useState(() => getStored('almaz_snow', '1') !== '0');
   const [musicEnabled, setMusicEnabled] = useState(() => getStored('almaz_music', '1') !== '0');
   const [toast, setToast] = useState('');
@@ -509,8 +512,9 @@ function App() {
     setOrders(next);
     setStored('almaz_orders', JSON.stringify(next));
   };
-  const openSupport = () => { setOrdersOpen(false); setSettingsOpen(false); setSupportOpen(true); };
+  const openSupport = (view: 'home' | 'agent' = 'home') => { setOrdersOpen(false); setSettingsOpen(false); setSupportInitialView(view); setSupportOpen(true); };
   const isTelegram = store === 'telegram';
+  const isBloodStrike = store === 'bloodstrike';
   const category = categoryByStore[store];
   const selection = selectionByStore[store];
   const uid = recipientByStore[store];
@@ -916,12 +920,14 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
 
   const heroImage = heroImages[store];
   const isPubg = store === 'pubg';
-  const brandSub = t(isTelegram ? 'tgBrandSub' : isPubg ? 'pubgBrandSub' : 'brandSub');
+  const brandSub = t(isTelegram ? 'tgBrandSub' : isPubg ? 'pubgBrandSub' : isBloodStrike ? 'bloodstrikeBrandSub' : 'brandSub');
   const hero = isTelegram
     ? { eyebrow: 'tgHeroEyebrow', title: 'tgHeroTitle', sub: 'tgHeroSub', caption: 'tgHeroCaption' }
     : isPubg
       ? { eyebrow: 'pubgHeroEyebrow', title: 'pubgHeroTitle', sub: 'pubgHeroSub', caption: 'pubgHeroCaption' }
-      : { eyebrow: 'heroEyebrow', title: 'heroTitle', sub: 'heroSub', caption: 'heroCaption' };
+      : isBloodStrike
+        ? { eyebrow: 'bloodstrikeHeroEyebrow', title: 'bloodstrikeHeroTitle', sub: 'bloodstrikeHeroSub', caption: 'bloodstrikeHeroCaption' }
+        : { eyebrow: 'heroEyebrow', title: 'heroTitle', sub: 'heroSub', caption: 'heroCaption' };
   const packSections = category === 'packs'
     ? PACK_GROUPS.map((group) => ({ group, items: currentCategoryProducts.filter((product) => packGroupOf(product) === group) })).filter((section) => section.items.length > 0)
     : [];
@@ -930,7 +936,7 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
   const navIndex = supportOpen ? 2 : settingsOpen ? 3 : ordersOpen ? 1 : screen === 'catalog' ? 0 : -1;
 
   return (
-    <div className={`app-shell store-${store}`}>
+    <div className={`app-shell store-${store} ${snowEnabled ? 'snow-enabled' : ''}`}>
       <div className="ambient ambient-one" />
       <div className="ambient ambient-two" />
       {snowEnabled && <Snow />}
@@ -947,7 +953,7 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
       </header>
 
       <main className="main-content">
-        {menuOpen && <StoreMenu t={t} onSelect={enterStore} />}
+        {menuOpen && <StoreMenu t={t} language={language} onSelect={enterStore} onAgent={() => openSupport('agent')} />}
         {!menuOpen && screen === 'catalog' && <>
           <section className="hero-section" key={`hero-${store}`}>
             <div className="hero-copy">
@@ -956,7 +962,7 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
               <p className="hero-subtitle">{t(hero.sub)}</p>
               <p className="hero-caption">{t(hero.caption)}</p>
               <div className="hero-actions">
-                <button className="primary-button store-switch" type="button" onClick={openStoreMenu}><Repeat size={20} /> {t('changeStore')}</button>
+                <button className="primary-button store-switch" type="button" onClick={openStoreMenu}><House size={20} /> {t('changeStore')}</button>
                 <span className="secure-note"><ShieldCheck size={15} /> {authStatus === 'ready' ? t('connected') : t('openInTelegram')}</span>
               </div>
             </div>
@@ -965,8 +971,8 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
                 ? <img className="hero-custom" src={resolveImage(heroImage)} alt="" />
                 : isTelegram
                   ? <div className="hero-placeholder"><Send size={72} strokeWidth={1.8} /><span className="hero-placeholder-star"><Star size={26} /></span></div>
-                  : <img src={assetUrl(isPubg ? 'stores/pubg.webp' : 'ff-icon.png')} alt="" />}
-            <span className="hero-chip">{isTelegram ? <Send size={14} /> : isPubg ? <Coins size={14} /> : <Gem size={14} />} ASTJ</span></div>
+                  : <img src={assetUrl(isPubg ? 'stores/pubg.webp' : isBloodStrike ? 'stores/bloodstrike.webp' : 'ff-icon.png')} alt="" />}
+            <span className="hero-chip">{isTelegram ? <Send size={14} /> : isPubg ? <Coins size={14} /> : isBloodStrike ? <Sparkles size={14} /> : <Gem size={14} />} ASTJ</span></div>
           </section>
 
           <section className="catalog-section" aria-labelledby="catalog-title" key={`catalog-${store}`}>
@@ -992,9 +998,9 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
 
       </main>
 
-      <nav className="bottom-nav" aria-label="Primary navigation">
+      <nav className={`bottom-nav ${snowEnabled ? "snow-capped" : ""}`} aria-label="Primary navigation">
         <span className="nav-pill" aria-hidden="true" style={{ transform: `translateX(calc(${Math.max(navIndex, 0)} * (100% + 4px)))`, opacity: navIndex < 0 ? 0 : 1 }} />
-        <button type="button" className={navIndex === 0 ? 'active' : ''} onClick={() => { if (ordersOpen || settingsOpen || supportOpen) { setOrdersOpen(false); setSettingsOpen(false); setSupportOpen(false); } else { setMenuOpen(false); setScreen('catalog'); } }}>{menuOpen ? <House size={19} /> : isTelegram ? <Send size={19} /> : isPubg ? <Coins size={19} /> : <Gem size={19} />}<span>{menuOpen ? t('home') : isTelegram ? STORE_LABELS.telegram : isPubg ? 'UC' : t('diamonds')}</span></button>
+        <button type="button" className={navIndex === 0 ? 'active' : ''} onClick={() => { if (ordersOpen || settingsOpen || supportOpen) { setOrdersOpen(false); setSettingsOpen(false); setSupportOpen(false); } else { setMenuOpen(false); setScreen('catalog'); } }}>{menuOpen ? <House size={19} /> : isTelegram ? <Send size={19} /> : isPubg ? <Coins size={19} /> : isBloodStrike ? <Sparkles size={19} /> : <Gem size={19} />}<span>{menuOpen ? t('home') : isTelegram ? STORE_LABELS.telegram : isPubg ? 'UC' : isBloodStrike ? 'Golds' : t('diamonds')}</span></button>
         <button type="button" className={navIndex === 1 ? 'active' : ''} onClick={() => { setSettingsOpen(false); setSupportOpen(false); setFocusOrder(null); setOrdersOpen(true); }}><Package size={19} /><span>{t('orders')}</span></button>
         <button type="button" className={navIndex === 2 ? 'active' : ''} onClick={openSupport}><MessageCircle size={19} />{supportUnread && <i className="nav-dot" />}<span>{t('support')}</span></button>
         <button type="button" className={navIndex === 3 ? 'active' : ''} onClick={() => { setOrdersOpen(false); setSupportOpen(false); setSettingsOpen(true); }}><Settings size={19} /><span>{t('settings')}</span></button>
@@ -1002,8 +1008,8 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
 
       {hasSelection && !menuOpen && screen === 'catalog' && <div className="checkout-dock"><div><small>{t('orderSummary')}</small><strong>{selectedItems.length} · {totalLabel}</strong></div><button className="primary-button compact" type="button" onClick={continueFromCatalog}>{t('continue')} <ArrowRight size={16} /></button></div>}
 
-      {ordersOpen && <OrdersPanel api={ASTJ_API} initData={initData} language={language} orders={orders} focusId={focusOrder} onClose={() => { setOrdersOpen(false); setFocusOrder(null); }} onNewOrder={() => { setOrdersOpen(false); setFocusOrder(null); setMenuOpen(false); resetOrder(); }} onProblem={(id) => { setSupportOrder(id); openSupport(); }} onSync={syncOrders} />}
-      {supportOpen && <SupportPanel api={ASTJ_API} initData={initData} language={language} orderId={supportOrder} onClose={() => { setSupportOpen(false); setSupportOrder(null); }} />}
+      {ordersOpen && <OrdersPanel api={ASTJ_API} initData={initData} language={language} orders={orders} stats={orderStats} onStats={setOrderStats} focusId={focusOrder} onClose={() => { setOrdersOpen(false); setFocusOrder(null); }} onNewOrder={() => { setOrdersOpen(false); setFocusOrder(null); setMenuOpen(false); resetOrder(); }} onProblem={(id) => { setSupportOrder(id); openSupport(); }} onSync={syncOrders} />}
+      {supportOpen && <SupportPanel api={ASTJ_API} initData={initData} language={language} orderId={supportOrder} initialView={supportInitialView} onClose={() => { setSupportOpen(false); setSupportOrder(null); }} />}
       {settingsOpen && <SettingsPanel onSupport={openSupport} language={language} t={t} snowEnabled={snowEnabled} musicEnabled={musicEnabled} openFaq={openFaq} setLanguage={setLanguage} setSnowEnabled={setSnowEnabled} setMusicEnabled={setMusicEnabled} setOpenFaq={setOpenFaq} onClose={() => setSettingsOpen(false)} />}
       {adminOpen && isAdmin && <AdminPanel t={t} language={language} initData={initData} catalog={catalog} heroImages={heroImages} onCatalog={applyCatalog} onClose={() => setAdminOpen(false)} />}
       <ReviewModal api={ASTJ_API} initData={initData} t={t} paused={adminOpen || screen === 'payment'} />
@@ -1059,7 +1065,8 @@ type OrderScreenProps = {
 function OrderScreen({ screen, store, recents, submitting, t, language, selectedItems, totalLabel, uid, uidError, uidChecking, uidNickname, uidCheckError, uidVerifiedFor, payment, error, setUid, onBack, onUidContinue, onPaymentSelect, onPaymentContinue }: OrderScreenProps) {
   const step = screen === 'uid' ? 1 : 2;
   const isTelegram = store === 'telegram';
-  return <section className="order-screen"><div className="order-header"><button className="back-button" type="button" onClick={onBack}><ArrowLeft size={18} /> {t('back')}</button><span className="step-count">0{step} / 03</span></div><div className="order-layout"><div className="order-copy"><p className="eyebrow"><Sparkles size={14} /> {t('orderSummary')}</p><h1>{screen === 'uid' ? t(isTelegram ? 'tgUserTitle' : 'uidTitle') : t('paymentTitle')}</h1><p>{screen === 'uid' ? t(isTelegram ? 'tgUserHint' : store === 'pubg' ? 'pubgUidHint' : 'uidHint') : t('paymentHint')}</p><div className="order-summary-card"><div className="summary-label"><Clipboard size={15} /> {t('orderSummary')}</div>{selectedItems.map(({ product, quantity }) => <div className="summary-line" key={product.key}><span>{product.name[language]} × {quantity}</span><strong>{money(lineTotal(product, quantity))} {t('currency')}</strong></div>)}<div className="summary-total"><span>{t('total')}</span><strong>{totalLabel}</strong></div></div></div><div className="order-card">
+  const isBloodStrike = store === 'bloodstrike';
+  return <section className="order-screen"><div className="order-header"><button className="back-button" type="button" onClick={onBack}><ArrowLeft size={18} /> {t('back')}</button><span className="step-count">0{step} / 03</span></div><div className="order-layout"><div className="order-copy"><p className="eyebrow"><Sparkles size={14} /> {t('orderSummary')}</p><h1>{screen === 'uid' ? t(isTelegram ? 'tgUserTitle' : 'uidTitle') : t('paymentTitle')}</h1><p>{screen === 'uid' ? t(isTelegram ? 'tgUserHint' : store === 'pubg' ? 'pubgUidHint' : isBloodStrike ? 'bloodstrikeUidHint' : 'uidHint') : t('paymentHint')}</p><div className="order-summary-card"><div className="summary-label"><Clipboard size={15} /> {t('orderSummary')}</div>{selectedItems.map(({ product, quantity }) => <div className="summary-line" key={product.key}><span>{product.name[language]} × {quantity}</span><strong>{money(lineTotal(product, quantity))} {t('currency')}</strong></div>)}<div className="summary-total"><span>{t('total')}</span><strong>{totalLabel}</strong></div></div></div><div className="order-card">
     {screen === 'uid' && <div className="form-stack"><label className="field-label" htmlFor="player-uid">{isTelegram ? t('tgUserLabel') : 'UID'}</label><div className={`input-wrap ${uidError ? 'has-error' : ''}`}>{isTelegram ? <AtSign size={18} /> : <UserRound size={18} />}{isTelegram ? <input id="player-uid" type="text" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={60} value={uid} onChange={(event) => setUid(event.target.value.replace(/\s/g, ''))} placeholder={t('tgUserPlaceholder')} autoFocus /> : <input id="player-uid" inputMode="numeric" maxLength={12} value={uid} onChange={(event) => setUid(event.target.value.replace(/\D/g, ''))} placeholder={t('uidPlaceholder')} autoFocus />}</div>{uidError && <p className="field-error"><CircleAlert size={14} /> {uidError}</p>}{!isTelegram && uid.length > 0 && <div className="uid-check-box" style={{ border: `1px solid ${uidNickname ? 'rgba(34,197,94,.60)' : 'rgba(234,179,8,.65)'}`, background: uidNickname ? 'rgba(34,197,94,.10)' : 'rgba(234,179,8,.10)', color: uidNickname ? '#16a34a' : '#ca8a04', borderRadius: 12, padding: '11px 13px', fontSize: 13, lineHeight: 1.5 }} role="status" aria-live="polite">{uidChecking ? 'Санҷиши аккаунт...' : uidNickname ? <><Check size={16} /> Никнейм: <strong>{uidNickname}</strong></> : uidCheckError ? uidCheckError : /^\d{5,12}$/.test(uid) ? 'Санҷиши аккаунт...' : 'UID бояд аз 5 то 12 рақам бошад.'}</div>}{recents.length > 0 && <div className="recent-recipients"><span>{t('recentRecipients')}</span><div>{recents.map((item) => <button type="button" key={item} className={uid === item ? 'active' : ''} onClick={() => setUid(item)}>{isTelegram ? `@${item}` : item}</button>)}</div></div>}<button className="primary-button full" type="button" disabled={isTelegram ? false : uidChecking || !uidNickname || uidVerifiedFor !== uid.trim()} onClick={onUidContinue}>{uidChecking ? 'Санҷиши UID…' : t('continue')} <ArrowRight size={17} /></button></div>}
     {screen === 'payment' && <div className="form-stack"><PaymentOption method="alif" selected={payment === 'alif'} icon={<img src={assetUrl('products/payment-alif.webp')} alt="" />} label={t('payAlif')} onClick={() => onPaymentSelect('alif')} /><PaymentOption method="dc" selected={payment === 'dc'} icon={<img src={assetUrl('products/payment-dc.webp')} alt="" />} label={t('payDC')} onClick={() => onPaymentSelect('dc')} /><PaymentOption method="other" selected={payment === 'other'} icon={<Banknote size={22} />} label={t('payOther')} onClick={() => onPaymentSelect('other')} /><div className="payment-reminder"><Info size={16} /><span>{t('exactAmount')} <strong>{totalLabel}</strong></span></div>{error && <p className="field-error"><CircleAlert size={14} /> {error}</p>}<button className="primary-button full" type="button" disabled={!payment || submitting} onClick={() => void onPaymentContinue()}>{submitting ? t('sending') : t('continueToPay')} <ArrowRight size={17} /></button></div>}
   </div></div></section>;

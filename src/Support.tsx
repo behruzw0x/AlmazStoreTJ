@@ -93,12 +93,12 @@ function shrink(file: File): Promise<string> {
   });
 }
 
-type Props = { api: string; initData: string; language: Lang; orderId?: string | null; onClose: () => void };
+type Props = { api: string; initData: string; language: Lang; orderId?: string | null; initialView?: 'home' | 'agent'; onClose: () => void };
 
-export default function SupportPanel({ api, initData, language, orderId, onClose }: Props) {
+export default function SupportPanel({ api, initData, language, orderId, initialView = 'home', onClose }: Props) {
   const tx = TEXT[language] ?? TEXT.tj;
   const ax = agentText[language] ?? agentText.tj;
-  const [view, setView] = useState<'home' | 'chat' | 'agent'>('home');
+  const [view, setView] = useState<'home' | 'chat' | 'agent'>(initialView);
   const [agent, setAgent] = useState<AgentState>(() => ({ ...EMPTY_AGENT, messages: readHistory() }));
   const [orders, setOrders] = useState<Order[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -128,8 +128,8 @@ export default function SupportPanel({ api, initData, language, orderId, onClose
 
   useEffect(() => {
     if (!initData) return;
-    agentPost(api, 'state', { initData }).then((data) => { if (data.success) setAgent(toAgentState(data)); }).catch(() => undefined);
-  }, [api, initData]);
+    agentPost(api, 'state', { initData }).then((data) => { if (data.success) { setAgent(toAgentState(data)); if (initialView === 'agent' && data.mode === 'operator') setView('chat'); } }).catch(() => undefined);
+  }, [api, initData, initialView]);
 
   useEffect(() => {
     if (view !== 'chat') return;

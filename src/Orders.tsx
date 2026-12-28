@@ -5,19 +5,20 @@ import './orders.css';
 
 type Lang = 'tj' | 'ru' | 'en';
 export type OrderView = { id: string; uid: string; pkgName: string; price: string; status: string; date: string; store?: string; nickname?: string; payment?: string };
+export type OrderStats = { spent: number; total: number; completed: number; rejected: number };
 
 const TEXT = {
-  tj: { orders: 'Фармоишҳо', empty: 'Фармоишҳои шумо дар ин ҷо пайдо мешаванд', receipt: 'Чеки фармоиш', nick: 'Ник дар FF', userName: 'Номи корбар', uid: 'UID', recipient: 'Қабулкунанда', pack: 'Баста', time: 'Вақт', pay: 'Пардохт', total: 'Ҳамагӣ', other: 'Бонки дигар',
+  tj: { spent: 'Харид шудааст', totalOrders: 'Фармоишҳо', accepted: 'Қабул шуд', rejected: 'Рад шуд', orders: 'Фармоишҳо', empty: 'Фармоишҳои шумо дар ин ҷо пайдо мешаванд', receipt: 'Чеки фармоиш', nick: 'Ник дар FF', userName: 'Номи корбар', uid: 'UID', recipient: 'Қабулкунанда', pack: 'Баста', time: 'Вақт', pay: 'Пардохт', total: 'Ҳамагӣ', other: 'Бонки дигар',
     title: { pending: 'Фармоиш фиристода шуд', processing: 'Фармоиш иҷро мешавад', completed: 'Фармоиш иҷро шуд', rejected: 'Фармоиш рад шуд' },
     hint: { pending: 'Пардохт санҷида мешавад, одатан 1-5 дақиқа', processing: 'Каме сабр кунед', completed: 'Бомуваффақият иҷро шуд', rejected: 'Барои сабабаш ба пуштибонӣ нависед' },
     status: { pending: 'Дар интизорӣ', processing: 'Дар ҳоли иҷро', completed: 'Иҷро шуд', rejected: 'Рад шуд' },
     steps: ['Фиристода шуд', 'Санҷиши пардохт', 'Иҷро'], stamp: 'ИҶРО ШУД', again: 'Фармоиши нав', save: 'Захираи чек', problem: 'Мушкил дорам', saved: 'Чек ба чати бот фиристода шуд', fail: 'Фиристода нашуд', copied: 'Нусха шуд', more: 'Муфассал', updating: 'Навсозӣ…', unknown: 'Номаълум', offline: 'Пайвастшавӣ нест. Аз нав кӯшиш мешавад…' },
-  ru: { orders: 'Заказы', empty: 'Здесь появятся ваши заказы', receipt: 'Чек заказа', nick: 'Ник в FF', userName: 'Имя пользователя', uid: 'UID', recipient: 'Получатель', pack: 'Пакет', time: 'Время', pay: 'Оплата', total: 'Итого', other: 'Другой банк',
+  ru: { spent: 'Покупок на сумму', totalOrders: 'Заказы', accepted: 'Принято', rejected: 'Отклонено', orders: 'Заказы', empty: 'Здесь появятся ваши заказы', receipt: 'Чек заказа', nick: 'Ник в FF', userName: 'Имя пользователя', uid: 'UID', recipient: 'Получатель', pack: 'Пакет', time: 'Время', pay: 'Оплата', total: 'Итого', other: 'Другой банк',
     title: { pending: 'Заказ отправлен', processing: 'Заказ выполняется', completed: 'Заказ выполнен', rejected: 'Заказ отклонён' },
     hint: { pending: 'Проверяем оплату, обычно 1-5 минут', processing: 'Немного подождите', completed: 'Успешно выполнен', rejected: 'Напишите в поддержку, чтобы узнать причину' },
     status: { pending: 'Ожидает', processing: 'Выполняется', completed: 'Выполнен', rejected: 'Отклонён' },
     steps: ['Отправлен', 'Проверка оплаты', 'Выполнение'], stamp: 'ВЫПОЛНЕН', again: 'Новый заказ', save: 'Сохранить чек', problem: 'Есть проблема', saved: 'Чек отправлен в чат бота', fail: 'Не отправлено', copied: 'Скопировано', more: 'Подробнее', updating: 'Обновление…', unknown: 'Неизвестно', offline: 'Нет соединения. Пробуем снова…' },
-  en: { orders: 'Orders', empty: 'Your orders will appear here', receipt: 'Order receipt', nick: 'FF nickname', userName: 'User name', uid: 'UID', recipient: 'Recipient', pack: 'Package', time: 'Time', pay: 'Payment', total: 'Total', other: 'Other bank',
+  en: { spent: 'Total purchased', totalOrders: 'Orders', accepted: 'Completed', rejected: 'Rejected', orders: 'Orders', empty: 'Your orders will appear here', receipt: 'Order receipt', nick: 'FF nickname', userName: 'User name', uid: 'UID', recipient: 'Recipient', pack: 'Package', time: 'Time', pay: 'Payment', total: 'Total', other: 'Other bank',
     title: { pending: 'Order submitted', processing: 'Order in progress', completed: 'Order completed', rejected: 'Order rejected' },
     hint: { pending: 'Checking your payment, usually 1-5 minutes', processing: 'Please wait a moment', completed: 'Successfully completed', rejected: 'Contact support to learn why' },
     status: { pending: 'Pending', processing: 'Processing', completed: 'Completed', rejected: 'Rejected' },
@@ -56,9 +57,9 @@ async function drawReceipt(order: OrderView): Promise<string> {
   return canvas.toDataURL('image/png');
 }
 
-type Props = { api: string; initData: string; language: Lang; orders: OrderView[]; focusId: string | null; onClose: () => void; onNewOrder: () => void; onProblem: (orderId: string) => void; onSync: (orders: OrderView[]) => void };
+type Props = { api: string; initData: string; language: Lang; orders: OrderView[]; focusId: string | null; onClose: () => void; onNewOrder: () => void; onProblem: (orderId: string) => void; onSync: (orders: OrderView[]) => void; stats?: OrderStats; onStats?: (stats: OrderStats) => void };
 
-export default function OrdersPanel({ api, initData, language, orders, focusId, onClose, onNewOrder, onProblem, onSync }: Props) {
+export default function OrdersPanel({ api, initData, language, orders, focusId, onClose, onNewOrder, onProblem, onSync, stats, onStats }: Props) {
   const tx = TEXT[language] ?? TEXT.tj;
   const [sync, setSync] = useState<'loading' | 'ok' | 'offline'>(initData ? 'loading' : 'ok');
   const syncRef = useRef(onSync);
@@ -87,9 +88,10 @@ export default function OrdersPanel({ api, initData, language, orders, focusId, 
       const res = await fetch(`${api}/my-orders`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData }), signal: abort.signal });
       const data = await res.json();
       if (!data?.success || !Array.isArray(data.orders)) throw new Error('bad-response');
+      if (data.stats && onStats) onStats({ spent: Number(data.stats.spent || 0), total: Number(data.stats.total || 0), completed: Number(data.stats.completed || 0), rejected: Number(data.stats.rejected || 0) });
       const fresh: OrderView[] = data.orders.map((o: Record<string, unknown>) => ({
         id: String(o.order_id || ''), uid: String(o.uid || ''), pkgName: String(o.package_name || ''), price: `${o.price} TJS`,
-        status: String(o.status || 'pending'), date: String(o.created_at || ''), store: o.service_type === 'telegram' || o.service_type === 'pubg' ? o.service_type : 'freefire',
+        status: String(o.status || 'pending'), date: String(o.created_at || ''), store: ['telegram', 'pubg', 'bloodstrike'].includes(String(o.service_type)) ? String(o.service_type) : 'freefire',
         nickname: String(o.nickname || ''), payment: String(o.payment || ''),
       }));
       fresh.forEach((o) => confirmed.add(o.id));
@@ -146,6 +148,15 @@ export default function OrdersPanel({ api, initData, language, orders, focusId, 
             : <div><p className="eyebrow"><Package size={14} /> {tx.orders}</p><h2>{tx.orders}</h2></div>}
           <button className="icon-button" type="button" onClick={onClose} aria-label={tx.orders}><X size={18} /></button>
         </div>
+
+        <section className="order-stats snow-cap-target" aria-label="Order statistics">
+          <div className="order-stat-main"><span>{tx.spent}</span><strong>{(stats?.spent ?? orders.reduce((sum, item) => sum + (statusOf(item.status) === 'completed' ? (Number.parseFloat(item.price.replace(/[^0-9.]/g, '')) || 0) : 0), 0)).toFixed(2)} TJS</strong></div>
+          <div className="order-stat-grid">
+            <span><small>{tx.totalOrders}</small><b>{stats?.total ?? orders.length}</b></span>
+            <span><small>{tx.accepted}</small><b>{stats?.completed ?? orders.filter((item) => statusOf(item.status) === 'completed').length}</b></span>
+            <span><small>{tx.rejected}</small><b>{stats?.rejected ?? orders.filter((item) => statusOf(item.status) === 'rejected').length}</b></span>
+          </div>
+        </section>
 
         {sync === 'offline' && <p className="sync-line"><WifiOff size={13} /> {tx.offline}</p>}
 
