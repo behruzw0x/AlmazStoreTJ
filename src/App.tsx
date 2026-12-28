@@ -998,7 +998,7 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
 
       </main>
 
-      <nav className={`bottom-nav ${snowEnabled ? "snow-capped" : ""}`} aria-label="Primary navigation">
+      <nav className="bottom-nav" aria-label="Primary navigation">
         <span className="nav-pill" aria-hidden="true" style={{ transform: `translateX(calc(${Math.max(navIndex, 0)} * (100% + 4px)))`, opacity: navIndex < 0 ? 0 : 1 }} />
         <button type="button" className={navIndex === 0 ? 'active' : ''} onClick={() => { if (ordersOpen || settingsOpen || supportOpen) { setOrdersOpen(false); setSettingsOpen(false); setSupportOpen(false); } else { setMenuOpen(false); setScreen('catalog'); } }}>{menuOpen ? <House size={19} /> : isTelegram ? <Send size={19} /> : isPubg ? <Coins size={19} /> : isBloodStrike ? <Sparkles size={19} /> : <Gem size={19} />}<span>{menuOpen ? t('home') : isTelegram ? STORE_LABELS.telegram : isPubg ? 'UC' : isBloodStrike ? 'Golds' : t('diamonds')}</span></button>
         <button type="button" className={navIndex === 1 ? 'active' : ''} onClick={() => { setSettingsOpen(false); setSupportOpen(false); setFocusOrder(null); setOrdersOpen(true); }}><Package size={19} /><span>{t('orders')}</span></button>

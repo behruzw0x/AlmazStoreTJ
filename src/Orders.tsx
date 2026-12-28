@@ -149,7 +149,7 @@ export default function OrdersPanel({ api, initData, language, orders, focusId, 
           <button className="icon-button" type="button" onClick={onClose} aria-label={tx.orders}><X size={18} /></button>
         </div>
 
-        <section className="order-stats snow-cap-target" aria-label="Order statistics">
+        <section className="order-stats" aria-label="Order statistics">
           <div className="order-stat-main"><span>{tx.spent}</span><strong>{(stats?.spent ?? orders.reduce((sum, item) => sum + (statusOf(item.status) === 'completed' ? (Number.parseFloat(item.price.replace(/[^0-9.]/g, '')) || 0) : 0), 0)).toFixed(2)} TJS</strong></div>
           <div className="order-stat-grid">
             <span><small>{tx.totalOrders}</small><b>{stats?.total ?? orders.length}</b></span>
