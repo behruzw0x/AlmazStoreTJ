@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Snow from './Snow';
+import SnowCap from './SnowCap';
 import StarAmount, { STAR_KEY, STAR_RATE, customStarsProduct, isStarAmount, starError, starsInPack } from './StarAmount';
 import OrdersPanel from './Orders';
 import ReviewModal from './ReviewModal';
@@ -47,7 +48,7 @@ import {
 } from 'lucide-react';
 import AdminPanel from './AdminPanel';
 import { assetUrl } from './assets';
-import {
+import { isPlayerId,
   ASTJ_API,
   DEFAULT_PRODUCTS,
   PACK_GROUPS,
@@ -537,7 +538,7 @@ function App() {
   useEffect(() => {
     if (screen !== 'uid' || store === 'telegram') return;
     const normalized = uid.trim();
-    if (!/^\d{5,12}$/.test(normalized)) {
+    if (!isPlayerId(store, normalized)) {
       setUidChecking(false);
       setUidNickname('');
       setUidVerifiedFor('');
@@ -772,11 +773,12 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
       setUid(username);
     } else {
       const normalized = uid.trim();
-      if (!/^\d{5,12}$/.test(normalized)) {
-        setUidError(t('uidInvalid'));
+      if (!isPlayerId(store, normalized)) {
+        setUidError(store === 'bloodstrike' ? t('uidInvalid').replace('12', '20') : t('uidInvalid'));
         return;
       }
-      if (uidChecking || !uidNickname || uidVerifiedFor !== normalized) {
+      // Дар Blood Strike ник ихтиёрӣ аст: наёбад ҳам фармоиш пеш меравад
+      if (store !== 'bloodstrike' && (uidChecking || !uidNickname || uidVerifiedFor !== normalized)) {
         setUidError('Аввал интизор шавед, то никнейми аккаунт тасдиқ шавад.');
         return;
       }
@@ -936,7 +938,7 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
   const navIndex = supportOpen ? 2 : settingsOpen ? 3 : ordersOpen ? 1 : screen === 'catalog' ? 0 : -1;
 
   return (
-    <div className={`app-shell store-${store} ${snowEnabled ? 'snow-enabled' : ''}`}>
+    <div className={`app-shell store-${store} ${snowEnabled ? 'winter' : ''}`}>
       <div className="ambient ambient-one" />
       <div className="ambient ambient-two" />
       {snowEnabled && <Snow />}
@@ -953,7 +955,7 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
       </header>
 
       <main className="main-content">
-        {menuOpen && <StoreMenu t={t} language={language} onSelect={enterStore} onAgent={() => openSupport('agent')} />}
+        {menuOpen && <StoreMenu t={t} language={language} onSelect={enterStore} snow={snowEnabled} onAgent={() => openSupport('agent')} />}
         {!menuOpen && screen === 'catalog' && <>
           <section className="hero-section" key={`hero-${store}`}>
             <div className="hero-copy">
@@ -999,6 +1001,7 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
       </main>
 
       <nav className="bottom-nav" aria-label="Primary navigation">
+        {snowEnabled && <SnowCap depth={15} radius={18} />}
         <span className="nav-pill" aria-hidden="true" style={{ transform: `translateX(calc(${Math.max(navIndex, 0)} * (100% + 4px)))`, opacity: navIndex < 0 ? 0 : 1 }} />
         <button type="button" className={navIndex === 0 ? 'active' : ''} onClick={() => { if (ordersOpen || settingsOpen || supportOpen) { setOrdersOpen(false); setSettingsOpen(false); setSupportOpen(false); } else { setMenuOpen(false); setScreen('catalog'); } }}>{menuOpen ? <House size={19} /> : isTelegram ? <Send size={19} /> : isPubg ? <Coins size={19} /> : isBloodStrike ? <Sparkles size={19} /> : <Gem size={19} />}<span>{menuOpen ? t('home') : isTelegram ? STORE_LABELS.telegram : isPubg ? 'UC' : isBloodStrike ? 'Golds' : t('diamonds')}</span></button>
         <button type="button" className={navIndex === 1 ? 'active' : ''} onClick={() => { setSettingsOpen(false); setSupportOpen(false); setFocusOrder(null); setOrdersOpen(true); }}><Package size={19} /><span>{t('orders')}</span></button>
@@ -1008,7 +1011,7 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
 
       {hasSelection && !menuOpen && screen === 'catalog' && <div className="checkout-dock"><div><small>{t('orderSummary')}</small><strong>{selectedItems.length} · {totalLabel}</strong></div><button className="primary-button compact" type="button" onClick={continueFromCatalog}>{t('continue')} <ArrowRight size={16} /></button></div>}
 
-      {ordersOpen && <OrdersPanel api={ASTJ_API} initData={initData} language={language} orders={orders} stats={orderStats} onStats={setOrderStats} focusId={focusOrder} onClose={() => { setOrdersOpen(false); setFocusOrder(null); }} onNewOrder={() => { setOrdersOpen(false); setFocusOrder(null); setMenuOpen(false); resetOrder(); }} onProblem={(id) => { setSupportOrder(id); openSupport(); }} onSync={syncOrders} />}
+      {ordersOpen && <OrdersPanel snow={snowEnabled} api={ASTJ_API} initData={initData} language={language} orders={orders} stats={orderStats} onStats={setOrderStats} focusId={focusOrder} onClose={() => { setOrdersOpen(false); setFocusOrder(null); }} onNewOrder={() => { setOrdersOpen(false); setFocusOrder(null); setMenuOpen(false); resetOrder(); }} onProblem={(id) => { setSupportOrder(id); openSupport(); }} onSync={syncOrders} />}
       {supportOpen && <SupportPanel api={ASTJ_API} initData={initData} language={language} orderId={supportOrder} initialView={supportInitialView} onClose={() => { setSupportOpen(false); setSupportOrder(null); }} />}
       {settingsOpen && <SettingsPanel onSupport={() => openSupport()} language={language} t={t} snowEnabled={snowEnabled} musicEnabled={musicEnabled} openFaq={openFaq} setLanguage={setLanguage} setSnowEnabled={setSnowEnabled} setMusicEnabled={setMusicEnabled} setOpenFaq={setOpenFaq} onClose={() => setSettingsOpen(false)} />}
       {adminOpen && isAdmin && <AdminPanel t={t} language={language} initData={initData} catalog={catalog} heroImages={heroImages} onCatalog={applyCatalog} onClose={() => setAdminOpen(false)} />}
@@ -1067,7 +1070,7 @@ function OrderScreen({ screen, store, recents, submitting, t, language, selected
   const isTelegram = store === 'telegram';
   const isBloodStrike = store === 'bloodstrike';
   return <section className="order-screen"><div className="order-header"><button className="back-button" type="button" onClick={onBack}><ArrowLeft size={18} /> {t('back')}</button><span className="step-count">0{step} / 03</span></div><div className="order-layout"><div className="order-copy"><p className="eyebrow"><Sparkles size={14} /> {t('orderSummary')}</p><h1>{screen === 'uid' ? t(isTelegram ? 'tgUserTitle' : 'uidTitle') : t('paymentTitle')}</h1><p>{screen === 'uid' ? t(isTelegram ? 'tgUserHint' : store === 'pubg' ? 'pubgUidHint' : isBloodStrike ? 'bloodstrikeUidHint' : 'uidHint') : t('paymentHint')}</p><div className="order-summary-card"><div className="summary-label"><Clipboard size={15} /> {t('orderSummary')}</div>{selectedItems.map(({ product, quantity }) => <div className="summary-line" key={product.key}><span>{product.name[language]} × {quantity}</span><strong>{money(lineTotal(product, quantity))} {t('currency')}</strong></div>)}<div className="summary-total"><span>{t('total')}</span><strong>{totalLabel}</strong></div></div></div><div className="order-card">
-    {screen === 'uid' && <div className="form-stack"><label className="field-label" htmlFor="player-uid">{isTelegram ? t('tgUserLabel') : 'UID'}</label><div className={`input-wrap ${uidError ? 'has-error' : ''}`}>{isTelegram ? <AtSign size={18} /> : <UserRound size={18} />}{isTelegram ? <input id="player-uid" type="text" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={60} value={uid} onChange={(event) => setUid(event.target.value.replace(/\s/g, ''))} placeholder={t('tgUserPlaceholder')} autoFocus /> : <input id="player-uid" inputMode="numeric" maxLength={12} value={uid} onChange={(event) => setUid(event.target.value.replace(/\D/g, ''))} placeholder={t('uidPlaceholder')} autoFocus />}</div>{uidError && <p className="field-error"><CircleAlert size={14} /> {uidError}</p>}{!isTelegram && uid.length > 0 && <div className="uid-check-box" style={{ border: `1px solid ${uidNickname ? 'rgba(34,197,94,.60)' : 'rgba(234,179,8,.65)'}`, background: uidNickname ? 'rgba(34,197,94,.10)' : 'rgba(234,179,8,.10)', color: uidNickname ? '#16a34a' : '#ca8a04', borderRadius: 12, padding: '11px 13px', fontSize: 13, lineHeight: 1.5 }} role="status" aria-live="polite">{uidChecking ? 'Санҷиши аккаунт...' : uidNickname ? <><Check size={16} /> Никнейм: <strong>{uidNickname}</strong></> : uidCheckError ? uidCheckError : /^\d{5,12}$/.test(uid) ? 'Санҷиши аккаунт...' : 'UID бояд аз 5 то 12 рақам бошад.'}</div>}{recents.length > 0 && <div className="recent-recipients"><span>{t('recentRecipients')}</span><div>{recents.map((item) => <button type="button" key={item} className={uid === item ? 'active' : ''} onClick={() => setUid(item)}>{isTelegram ? `@${item}` : item}</button>)}</div></div>}<button className="primary-button full" type="button" disabled={isTelegram ? false : uidChecking || !uidNickname || uidVerifiedFor !== uid.trim()} onClick={onUidContinue}>{uidChecking ? 'Санҷиши UID…' : t('continue')} <ArrowRight size={17} /></button></div>}
+    {screen === 'uid' && <div className="form-stack"><label className="field-label" htmlFor="player-uid">{isTelegram ? t('tgUserLabel') : 'UID'}</label><div className={`input-wrap ${uidError ? 'has-error' : ''}`}>{isTelegram ? <AtSign size={18} /> : <UserRound size={18} />}{isTelegram ? <input id="player-uid" type="text" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={60} value={uid} onChange={(event) => setUid(event.target.value.replace(/\s/g, ''))} placeholder={t('tgUserPlaceholder')} autoFocus /> : <input id="player-uid" inputMode="numeric" maxLength={store === 'bloodstrike' ? 20 : 12} value={uid} onChange={(event) => setUid(event.target.value.replace(/\D/g, ''))} placeholder={t('uidPlaceholder')} autoFocus />}</div>{uidError && <p className="field-error"><CircleAlert size={14} /> {uidError}</p>}{!isTelegram && uid.length > 0 && <div className="uid-check-box" style={{ border: `1px solid ${uidNickname ? 'rgba(34,197,94,.60)' : 'rgba(234,179,8,.65)'}`, background: uidNickname ? 'rgba(34,197,94,.10)' : 'rgba(234,179,8,.10)', color: uidNickname ? '#16a34a' : '#ca8a04', borderRadius: 12, padding: '11px 13px', fontSize: 13, lineHeight: 1.5 }} role="status" aria-live="polite">{uidChecking ? 'Санҷиши аккаунт...' : uidNickname ? <><Check size={16} /> Никнейм: <strong>{uidNickname}</strong></> : uidCheckError ? uidCheckError : isPlayerId(store, uid) ? 'Санҷиши аккаунт...' : `UID бояд аз 5 то ${store === 'bloodstrike' ? 20 : 12} рақам бошад.`}</div>}{recents.length > 0 && <div className="recent-recipients"><span>{t('recentRecipients')}</span><div>{recents.map((item) => <button type="button" key={item} className={uid === item ? 'active' : ''} onClick={() => setUid(item)}>{isTelegram ? `@${item}` : item}</button>)}</div></div>}<button className="primary-button full" type="button" disabled={isTelegram ? false : store === 'bloodstrike' ? !isPlayerId(store, uid.trim()) : uidChecking || !uidNickname || uidVerifiedFor !== uid.trim()} onClick={onUidContinue}>{uidChecking && store !== 'bloodstrike' ? 'Санҷиши UID…' : t('continue')} <ArrowRight size={17} /></button></div>}
     {screen === 'payment' && <div className="form-stack"><PaymentOption method="alif" selected={payment === 'alif'} icon={<img src={assetUrl('products/payment-alif.webp')} alt="" />} label={t('payAlif')} onClick={() => onPaymentSelect('alif')} /><PaymentOption method="dc" selected={payment === 'dc'} icon={<img src={assetUrl('products/payment-dc.webp')} alt="" />} label={t('payDC')} onClick={() => onPaymentSelect('dc')} /><PaymentOption method="other" selected={payment === 'other'} icon={<Banknote size={22} />} label={t('payOther')} onClick={() => onPaymentSelect('other')} /><div className="payment-reminder"><Info size={16} /><span>{t('exactAmount')} <strong>{totalLabel}</strong></span></div>{error && <p className="field-error"><CircleAlert size={14} /> {error}</p>}<button className="primary-button full" type="button" disabled={!payment || submitting} onClick={() => void onPaymentContinue()}>{submitting ? t('sending') : t('continueToPay')} <ArrowRight size={17} /></button></div>}
   </div></div></section>;
 }

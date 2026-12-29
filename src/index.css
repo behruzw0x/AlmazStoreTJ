@@ -457,3 +457,8 @@ label.primary-button, label.ghost-button { cursor: pointer; }
 
 /* Ҳангоми нигоҳ доштани расм менюи «Загрузка / Копировать ссылку» набарояд */
 img { pointer-events: none; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; -webkit-touch-callout: none; }
+
+/* Зимистон: ҳангоми хомӯш будани «Барфи ороишӣ» ҳеҷ чизи солинавӣ намемонад */
+.snow-cap { position: absolute; z-index: 3; max-width: none; pointer-events: none; }
+.snow-host { position: relative; }
+.app-shell:not(.winter) .santa-hat { display: none; }

@@ -141,7 +141,7 @@ export function applySelection(products: Product[], current: Record<string, numb
 // ---------- recipients ----------
 
 export function isValidUid(value: string): boolean {
-  return /^\d{5,12}$/.test(value);
+  return /^\d{5,20}$/.test(value);
 }
 
 /** Accepts "name", "@name" or a t.me link and returns the bare lower-case username. */
@@ -274,4 +274,9 @@ export async function adminRequest(action: string, initData: string, payload: Re
   } catch {
     return { ok: false, error: 'network', code: 'network' };
   }
+}
+
+// Blood Strike ID-ҳои дарозтар дорад
+export function isPlayerId(store: StoreId, value: string): boolean {
+  return (store === 'bloodstrike' ? /^\d{5,20}$/ : /^\d{5,12}$/).test(value);
 }
