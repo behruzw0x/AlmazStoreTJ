@@ -1,3 +1,4 @@
+import SnowCap from './SnowCap';
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronLeft, Headset, ImagePlus, MessageCircle, Send, Sparkles, X } from 'lucide-react';
 import AgentChat, { AgentCard, EMPTY_AGENT, agentPost, readHistory, toAgentState, type AgentState } from './AgentChat';
@@ -93,9 +94,9 @@ function shrink(file: File): Promise<string> {
   });
 }
 
-type Props = { api: string; initData: string; language: Lang; orderId?: string | null; initialView?: 'home' | 'agent'; onClose: () => void };
+type Props = { api: string; initData: string; language: Lang; orderId?: string | null; snow: boolean; initialView?: 'home' | 'agent'; onClose: () => void };
 
-export default function SupportPanel({ api, initData, language, orderId, initialView = 'home', onClose }: Props) {
+export default function SupportPanel({ snow, api, initData, language, orderId, initialView = 'home', onClose }: Props) {
   const tx = TEXT[language] ?? TEXT.tj;
   const ax = agentText[language] ?? agentText.tj;
   const [view, setView] = useState<'home' | 'chat' | 'agent'>(initialView);
@@ -205,7 +206,7 @@ export default function SupportPanel({ api, initData, language, orderId, initial
 
         {view === 'home' ? (
           <div className="support-home">
-            <AgentCard tx={ax} onClick={openAgent} />
+            <div className="snow-host"><AgentCard tx={ax} onClick={openAgent} />{snow && <SnowCap depth={12} radius={18} />}</div>
             {(messages.length > 0 || agent.mode === 'operator') && (
               <button className="agent-operator-link" type="button" onClick={() => openChat(null)}><Headset size={15} /> {ax.operatorChat}</button>
             )}

@@ -3,7 +3,7 @@ import { makeCrystal, makeFlake, random } from './snowArt';
 
 type Flake = { x: number; y: number; size: number; speed: number; phase: number; swing: number; sway: number; angle: number; turn: number; alpha: number; art: HTMLCanvasElement };
 
-export default function Snow() {
+export default function Snow({ above = false }: { above?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -88,5 +88,5 @@ export default function Snow() {
     };
   }, []);
 
-  return <canvas ref={ref} className="snow-layer" aria-hidden="true" />;
+  return <canvas ref={ref} className={above ? 'snow-layer above' : 'snow-layer'} aria-hidden="true" />;
 }

@@ -462,3 +462,6 @@ img { pointer-events: none; user-select: none; -webkit-user-select: none; -webki
 .snow-cap { position: absolute; z-index: 3; max-width: none; pointer-events: none; }
 .snow-host { position: relative; }
 .app-shell:not(.winter) .santa-hat { display: none; }
+/* Дар Фармоишҳо, Танзимот ва Пуштибонӣ барф аз болои панел меборад */
+.snow-layer.above { z-index: 25; }
+.side-panel:not(.admin-panel) { overflow-x: hidden; }

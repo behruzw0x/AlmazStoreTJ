@@ -52,7 +52,6 @@ export default function StoreMenu({ t, onSelect, language, onAgent, snow }: Prop
           </span>
           <span className="store-tile-art"><img src={assetUrl(store === 'bloodstrike' ? 'products/bloodstrike/store-hero.png' : `stores/${store}.webp`)} alt="" /></span>
         </button>
-        {snow && <SnowCap depth={14} radius={26} />}
         </div>
       ))}
       {guideOpen && <div className="guide-overlay">
