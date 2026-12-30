@@ -348,9 +348,9 @@ function AdminPanel({ t, language, initData, catalog, heroImages, onCatalog, onC
           {STORES.map((item) => {
             const current = heroImages[item];
             return <section className="admin-hero-card" key={item}>
-              <h3>{t(item === 'freefire' ? 'adminHeroFreefire' : item === 'pubg' ? 'adminHeroPubg' : item === 'bloodstrike' ? 'adminHeroBloodStrike' : item === 'oxide' ? 'adminHeroOxide' : 'adminHeroTelegram')}</h3>
+              <h3>{t(item === 'freefire' ? 'adminHeroFreefire' : item === 'pubg' ? 'adminHeroPubg' : item === 'bloodstrike' ? 'adminHeroBloodStrike' : item === 'oxide' ? 'adminHeroOxide' : item === 'wuwa' ? 'adminHeroWuwa' : 'adminHeroTelegram')}</h3>
               <div className="admin-hero-preview">
-                {current ? <img src={resolveImage(current)} alt="" /> : item !== 'telegram' ? <img src={assetUrl(item === 'oxide' ? 'stores/oxide.webp' : item === 'pubg' ? 'stores/pubg.webp' : item === 'bloodstrike' ? 'stores/bloodstrike.webp' : 'ff-icon.png')} alt="" /> : <span className="hero-placeholder small"><Send size={38} /></span>}
+                {current ? <img src={resolveImage(current)} alt="" /> : item !== 'telegram' ? <img src={assetUrl(item === 'oxide' ? 'stores/oxide.webp' : item === 'wuwa' ? 'stores/wuwa.webp' : item === 'pubg' ? 'stores/pubg.webp' : item === 'bloodstrike' ? 'stores/bloodstrike.webp' : 'ff-icon.png')} alt="" /> : <span className="hero-placeholder small"><Send size={38} /></span>}
               </div>
               {!current && <p>{t('adminHeroDefault')}</p>}
               <div className="admin-actions">

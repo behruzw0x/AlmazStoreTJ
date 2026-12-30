@@ -93,7 +93,7 @@ export default function OrdersPanel({ snow, api, initData, language, orders, foc
       if (data.stats && onStats) onStats({ spent: Number(data.stats.spent || 0), total: Number(data.stats.total || 0), completed: Number(data.stats.completed || 0), rejected: Number(data.stats.rejected || 0) });
       const fresh: OrderView[] = data.orders.map((o: Record<string, unknown>) => ({
         id: String(o.order_id || ''), uid: String(o.uid || ''), pkgName: String(o.package_name || ''), price: `${o.price} TJS`,
-        status: String(o.status || 'pending'), date: String(o.created_at || ''), store: ['telegram', 'pubg', 'bloodstrike', 'oxide'].includes(String(o.service_type)) ? String(o.service_type) : 'freefire',
+        status: String(o.status || 'pending'), date: String(o.created_at || ''), store: ['telegram', 'pubg', 'bloodstrike', 'oxide', 'wuwa'].includes(String(o.service_type)) ? String(o.service_type) : 'freefire',
         nickname: String(o.nickname || ''), payment: String(o.payment || ''),
       }));
       fresh.forEach((o) => confirmed.add(o.id));

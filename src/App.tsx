@@ -48,7 +48,7 @@ import {
 } from 'lucide-react';
 import AdminPanel from './AdminPanel';
 import { assetUrl } from './assets';
-import { isPlayerId, nicknameOptional, showPrice, setShownCurrency, isConverted, CURRENCIES,
+import { isPlayerId, maxIdLength, cleanPlayerId, WUWA_SERVERS, nicknameOptional, showPrice, setShownCurrency, isConverted, CURRENCIES,
   ASTJ_API,
   DEFAULT_PRODUCTS,
   PACK_GROUPS,
@@ -446,6 +446,8 @@ function CategoryIcon({ category, size }: { category: string; size: number }) {
   if (category === 'uc') return <Coins size={size} />;
   if (category === 'packs') return <Gift size={size} />;
   if (category === 'wow') return <Sparkles size={size} />;
+  if (category === 'lunite') return <Gem size={size} />;
+  if (category === 'subscription') return <Crown size={size} />;
   if (category === 'coins') return <Coins size={size} />;
   if (category === 'bp') return <Ticket size={size} />;
   if (category === 'special') return <Gift size={size} />;
@@ -466,14 +468,14 @@ function App() {
   // so nothing chosen in one store leaks into the other.
   const [store, setStore] = useState<StoreId>('freefire');
   const [catalog, setCatalog] = useState<Product[]>(DEFAULT_PRODUCTS);
-  const [heroImages, setHeroImages] = useState<HeroImages>({ freefire: null, pubg: null, bloodstrike: null, oxide: null, telegram: null });
-  const [categoryByStore, setCategoryByStore] = useState<Record<StoreId, string>>({ freefire: 'diamonds', pubg: 'uc', bloodstrike: 'golds', oxide: 'coins', telegram: 'stars' });
+  const [heroImages, setHeroImages] = useState<HeroImages>({ freefire: null, pubg: null, bloodstrike: null, oxide: null, wuwa: null, telegram: null });
+  const [categoryByStore, setCategoryByStore] = useState<Record<StoreId, string>>({ freefire: 'diamonds', pubg: 'uc', bloodstrike: 'golds', oxide: 'coins', wuwa: 'lunite', telegram: 'stars' });
   // null — миқдор аз бастаҳои интихобшуда меояд; матн — муштарӣ худаш навиштааст
   const [customStars, setCustomStars] = useState<string | null>(null);
   const [starRate, setStarRate] = useState(STAR_RATE);
-  const [selectionByStore, setSelectionByStore] = useState<Record<StoreId, Record<string, number>>>({ freefire: {}, pubg: {}, bloodstrike: {}, oxide: {}, telegram: {} });
-  const [recipientByStore, setRecipientByStore] = useState<Record<StoreId, string>>({ freefire: '', pubg: '', bloodstrike: '', oxide: '', telegram: '' });
-  const [recents, setRecents] = useState<Record<StoreId, string[]>>(() => ({ freefire: readRecents('freefire'), pubg: readRecents('pubg'), bloodstrike: readRecents('bloodstrike'), oxide: readRecents('oxide'), telegram: readRecents('telegram') }));
+  const [selectionByStore, setSelectionByStore] = useState<Record<StoreId, Record<string, number>>>({ freefire: {}, pubg: {}, bloodstrike: {}, oxide: {}, wuwa: {}, telegram: {} });
+  const [recipientByStore, setRecipientByStore] = useState<Record<StoreId, string>>({ freefire: '', pubg: '', bloodstrike: '', oxide: '', wuwa: '', telegram: '' });
+  const [recents, setRecents] = useState<Record<StoreId, string[]>>(() => ({ freefire: readRecents('freefire'), pubg: readRecents('pubg'), bloodstrike: readRecents('bloodstrike'), oxide: readRecents('oxide'), wuwa: readRecents('wuwa'), telegram: readRecents('telegram') }));
   const [isAdmin, setIsAdmin] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
   // Апп бо менюи мағозаҳо (экрани асосӣ) кушода мешавад
@@ -499,6 +501,7 @@ function App() {
   const [payableTotal, setPayableTotal] = useState<number | null>(null);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
+  const [server, setServer] = useState('');
   const [currency, setCurrency] = useState(() => CURRENCIES.find((item) => item === getStored('almaz_currency', 'TJS')) ?? 'TJS');
   setShownCurrency(currency);
   useEffect(() => { setStored('almaz_currency', currency); }, [currency]);
@@ -562,7 +565,7 @@ function App() {
           const response = await fetch(`${ASTJ_API}/api/check-uid`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ uid: normalized, game: store }),
+            body: JSON.stringify({ uid: normalized, game: store, server }),
             signal: controller.signal,
           });
           const result: unknown = await response.json().catch(() => null);
@@ -595,7 +598,7 @@ function App() {
       window.clearTimeout(timeout);
       controller.abort();
     };
-  }, [screen, store, uid]);
+  }, [screen, store, uid, server]);
 
   useEffect(() => {
     let active = true;
@@ -780,7 +783,7 @@ const totalLabel = showPrice(effectiveTotal);
     } else {
       const normalized = uid.trim();
       if (!isPlayerId(store, normalized)) {
-        setUidError(store === 'freefire' ? t('uidInvalid') : t('uidMin'));
+        setUidError(t('uidRange').replace('{max}', String(maxIdLength(store))));
         return;
       }
       // Дар Blood Strike ва Oxide ник ихтиёрӣ аст: наёбад ҳам фармоиш пеш меравад
@@ -788,6 +791,11 @@ const totalLabel = showPrice(effectiveTotal);
         setUidError('Аввал интизор шавед, то никнейми аккаунт тасдиқ шавад.');
         return;
       }
+    }
+
+    if (store === 'wuwa' && !server) {
+      setUidError(t('serverRequired'));
+      return;
     }
 
     setUidError('');
@@ -859,6 +867,7 @@ const totalLabel = showPrice(effectiveTotal);
             service_type: store,
             ...(isTelegram ? { recipient_username: recipient } : {}),
             nickname: isTelegram ? '' : uidNickname,
+            ...(store === 'wuwa' ? { server } : {}),
             // The server prices these items itself from its own catalog.
             items: selectedItems.map(({ product, quantity }) => ({ key: product.key, qty: product.key === STAR_KEY ? Number(customStars) : quantity })),
           },
@@ -928,7 +937,7 @@ const totalLabel = showPrice(effectiveTotal);
 
   const heroImage = heroImages[store];
   const isPubg = store === 'pubg';
-  const brandSub = t(isTelegram ? 'tgBrandSub' : isPubg ? 'pubgBrandSub' : isBloodStrike ? 'bloodstrikeBrandSub' : store === 'oxide' ? 'oxideBrandSub' : 'brandSub');
+  const brandSub = t(isTelegram ? 'tgBrandSub' : isPubg ? 'pubgBrandSub' : isBloodStrike ? 'bloodstrikeBrandSub' : store === 'oxide' ? 'oxideBrandSub' : store === 'wuwa' ? 'wuwaBrandSub' : 'brandSub');
   const hero = isTelegram
     ? { eyebrow: 'tgHeroEyebrow', title: 'tgHeroTitle', sub: 'tgHeroSub', caption: 'tgHeroCaption' }
     : isPubg
@@ -937,7 +946,9 @@ const totalLabel = showPrice(effectiveTotal);
         ? { eyebrow: 'bloodstrikeHeroEyebrow', title: 'bloodstrikeHeroTitle', sub: 'bloodstrikeHeroSub', caption: 'bloodstrikeHeroCaption' }
         : store === 'oxide'
           ? { eyebrow: 'oxideHeroEyebrow', title: 'oxideHeroTitle', sub: 'oxideHeroSub', caption: 'oxideHeroCaption' }
-          : { eyebrow: 'heroEyebrow', title: 'heroTitle', sub: 'heroSub', caption: 'heroCaption' };
+          : store === 'wuwa'
+            ? { eyebrow: 'wuwaHeroEyebrow', title: 'wuwaHeroTitle', sub: 'wuwaHeroSub', caption: 'wuwaHeroCaption' }
+            : { eyebrow: 'heroEyebrow', title: 'heroTitle', sub: 'heroSub', caption: 'heroCaption' };
   const packSections = category === 'packs'
     ? PACK_GROUPS.map((group) => ({ group, items: currentCategoryProducts.filter((product) => packGroupOf(product) === group) })).filter((section) => section.items.length > 0)
     : [];
@@ -981,7 +992,7 @@ const totalLabel = showPrice(effectiveTotal);
                 ? <img className="hero-custom" src={resolveImage(heroImage)} alt="" />
                 : isTelegram
                   ? <div className="hero-placeholder"><Send size={72} strokeWidth={1.8} /><span className="hero-placeholder-star"><Star size={26} /></span></div>
-                  : <img src={assetUrl(isPubg ? 'stores/pubg.webp' : isBloodStrike ? 'stores/bloodstrike.webp' : store === 'oxide' ? 'products/oxide/hero.webp' : 'ff-icon.png')} alt="" />}
+                  : <img src={assetUrl(isPubg ? 'stores/pubg.webp' : isBloodStrike ? 'stores/bloodstrike.webp' : store === 'oxide' ? 'products/oxide/hero.webp' : store === 'wuwa' ? 'products/wuwa/hero.webp' : 'ff-icon.png')} alt="" />}
             <span className="hero-chip">{isTelegram ? <Send size={14} /> : isPubg ? <Coins size={14} /> : isBloodStrike ? <Sparkles size={14} /> : <Gem size={14} />} ASTJ</span></div>
           </section>
 
@@ -1004,14 +1015,14 @@ const totalLabel = showPrice(effectiveTotal);
           <section className="trust-strip"><div><ShieldCheck size={20} /><span><strong>{t('connected')}</strong><small>{brandSub}</small></span></div><div><WalletCards size={20} /><span><strong>{t('payAlif')}</strong><small>{t('payDC')}</small></span></div><div role="button" tabIndex={0} onClick={() => openSupport()}><Headphones size={20} /><span><strong>{t('support')}</strong><small>{t('openSupport')}</small></span></div></section>
         </>}
 
-        {!menuOpen && screen !== 'catalog' && <OrderScreen screen={screen} store={store} recents={recents[store]} submitting={submitting} t={t} language={language} selectedItems={selectedItems} totalLabel={totalLabel} exactTjs={String(effectiveTotal)} uid={uid} uidError={uidError} uidChecking={uidChecking} uidNickname={uidNickname} uidCheckError={uidCheckError} uidVerifiedFor={uidVerifiedFor} payment={payment} error={error} setUid={setUid} onBack={stepBack} onUidContinue={continueFromUid} onPaymentSelect={choosePayment} onPaymentContinue={continueFromPayment} />}
+        {!menuOpen && screen !== 'catalog' && <OrderScreen screen={screen} store={store} recents={recents[store]} submitting={submitting} t={t} language={language} selectedItems={selectedItems} totalLabel={totalLabel} exactTjs={String(effectiveTotal)} server={server} setServer={setServer} uid={uid} uidError={uidError} uidChecking={uidChecking} uidNickname={uidNickname} uidCheckError={uidCheckError} uidVerifiedFor={uidVerifiedFor} payment={payment} error={error} setUid={setUid} onBack={stepBack} onUidContinue={continueFromUid} onPaymentSelect={choosePayment} onPaymentContinue={continueFromPayment} />}
 
       </main>
 
       <nav className="bottom-nav" aria-label="Primary navigation">
         {snowEnabled && <SnowCap depth={15} radius={18} />}
         <span className="nav-pill" aria-hidden="true" style={{ transform: `translateX(calc(${Math.max(navIndex, 0)} * (100% + 4px)))`, opacity: navIndex < 0 ? 0 : 1 }} />
-        <button type="button" className={navIndex === 0 ? 'active' : ''} onClick={() => { if (ordersOpen || settingsOpen || supportOpen) { setOrdersOpen(false); setSettingsOpen(false); setSupportOpen(false); } else { setMenuOpen(false); setScreen('catalog'); } }}>{menuOpen ? <House size={19} /> : isTelegram ? <Send size={19} /> : isPubg ? <Coins size={19} /> : isBloodStrike ? <Sparkles size={19} /> : store === 'oxide' ? <Coins size={19} /> : <Gem size={19} />}<span>{menuOpen ? t('home') : isTelegram ? STORE_LABELS.telegram : isPubg ? 'UC' : isBloodStrike ? 'Golds' : store === 'oxide' ? 'Coins' : t('diamonds')}</span></button>
+        <button type="button" className={navIndex === 0 ? 'active' : ''} onClick={() => { if (ordersOpen || settingsOpen || supportOpen) { setOrdersOpen(false); setSettingsOpen(false); setSupportOpen(false); } else { setMenuOpen(false); setScreen('catalog'); } }}>{menuOpen ? <House size={19} /> : isTelegram ? <Send size={19} /> : isPubg ? <Coins size={19} /> : isBloodStrike ? <Sparkles size={19} /> : store === 'oxide' ? <Coins size={19} /> : store === 'wuwa' ? <Sparkles size={19} /> : <Gem size={19} />}<span>{menuOpen ? t('home') : isTelegram ? STORE_LABELS.telegram : isPubg ? 'UC' : isBloodStrike ? 'Golds' : store === 'oxide' ? 'Coins' : store === 'wuwa' ? 'Lunite' : t('diamonds')}</span></button>
         <button type="button" className={navIndex === 1 ? 'active' : ''} onClick={() => { setSettingsOpen(false); setSupportOpen(false); setFocusOrder(null); setOrdersOpen(true); }}><Package size={19} /><span>{t('orders')}</span></button>
         <button type="button" className={navIndex === 2 ? 'active' : ''} onClick={() => openSupport()}><MessageCircle size={19} />{supportUnread && <i className="nav-dot" />}<span>{t('support')}</span></button>
         <button type="button" className={navIndex === 3 ? 'active' : ''} onClick={() => { setOrdersOpen(false); setSupportOpen(false); setSettingsOpen(true); }}><Settings size={19} /><span>{t('settings')}</span></button>
@@ -1059,6 +1070,8 @@ type OrderScreenProps = {
   selectedItems: { product: Product; quantity: number }[];
   totalLabel: string;
   exactTjs: string;
+  server: string;
+  setServer: (value: string) => void;
   uid: string;
   uidError: string;
   uidChecking: boolean;
@@ -1074,12 +1087,12 @@ type OrderScreenProps = {
   onPaymentContinue: () => void;
 };
 
-function OrderScreen({ screen, store, recents, submitting, t, language, selectedItems, totalLabel, exactTjs, uid, uidError, uidChecking, uidNickname, uidCheckError, uidVerifiedFor, payment, error, setUid, onBack, onUidContinue, onPaymentSelect, onPaymentContinue }: OrderScreenProps) {
+function OrderScreen({ screen, store, recents, submitting, t, language, selectedItems, totalLabel, exactTjs, server, setServer, uid, uidError, uidChecking, uidNickname, uidCheckError, uidVerifiedFor, payment, error, setUid, onBack, onUidContinue, onPaymentSelect, onPaymentContinue }: OrderScreenProps) {
   const step = screen === 'uid' ? 1 : 2;
   const isTelegram = store === 'telegram';
   const isBloodStrike = store === 'bloodstrike';
-  return <section className="order-screen"><div className="order-header"><button className="back-button" type="button" onClick={onBack}><ArrowLeft size={18} /> {t('back')}</button><span className="step-count">0{step} / 03</span></div><div className="order-layout"><div className="order-copy"><p className="eyebrow"><Sparkles size={14} /> {t('orderSummary')}</p><h1>{screen === 'uid' ? t(isTelegram ? 'tgUserTitle' : 'uidTitle') : t('paymentTitle')}</h1><p>{screen === 'uid' ? t(isTelegram ? 'tgUserHint' : store === 'pubg' ? 'pubgUidHint' : isBloodStrike ? 'bloodstrikeUidHint' : store === 'oxide' ? 'oxideUidHint' : 'uidHint') : t('paymentHint')}</p><div className="order-summary-card"><div className="summary-label"><Clipboard size={15} /> {t('orderSummary')}</div>{selectedItems.map(({ product, quantity }) => <div className="summary-line" key={product.key}><span>{product.name[language]} × {quantity}</span><strong>{showPrice(lineTotal(product, quantity))}</strong></div>)}<div className="summary-total"><span>{t('total')}</span><strong>{totalLabel}</strong></div></div></div><div className="order-card">
-    {screen === 'uid' && <div className="form-stack"><label className="field-label" htmlFor="player-uid">{isTelegram ? t('tgUserLabel') : 'UID'}</label><div className={`input-wrap ${uidError ? 'has-error' : ''}`}>{isTelegram ? <AtSign size={18} /> : <UserRound size={18} />}{isTelegram ? <input id="player-uid" type="text" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={60} value={uid} onChange={(event) => setUid(event.target.value.replace(/\s/g, ''))} placeholder={t('tgUserPlaceholder')} autoFocus /> : <input id="player-uid" inputMode="numeric" maxLength={store === 'freefire' ? 12 : 64} value={uid} onChange={(event) => setUid(event.target.value.replace(/\D/g, ''))} placeholder={t('uidPlaceholder')} autoFocus />}</div>{uidError && <p className="field-error"><CircleAlert size={14} /> {uidError}</p>}{!isTelegram && uid.length > 0 && <div className="uid-check-box" style={{ border: `1px solid ${uidNickname ? 'rgba(34,197,94,.60)' : 'rgba(234,179,8,.65)'}`, background: uidNickname ? 'rgba(34,197,94,.10)' : 'rgba(234,179,8,.10)', color: uidNickname ? '#16a34a' : '#ca8a04', borderRadius: 12, padding: '11px 13px', fontSize: 13, lineHeight: 1.5 }} role="status" aria-live="polite">{uidChecking ? 'Санҷиши аккаунт...' : uidNickname ? <><Check size={16} /> Никнейм: <strong>{uidNickname}</strong></> : uidCheckError ? uidCheckError : isPlayerId(store, uid) ? 'Санҷиши аккаунт...' : (store === 'freefire' ? t('uidInvalid') : t('uidMin'))}</div>}{recents.length > 0 && <div className="recent-recipients"><span>{t('recentRecipients')}</span><div>{recents.map((item) => <button type="button" key={item} className={uid === item ? 'active' : ''} onClick={() => setUid(item)}>{isTelegram ? `@${item}` : item}</button>)}</div></div>}<button className="primary-button full" type="button" disabled={isTelegram ? false : nicknameOptional(store) ? !isPlayerId(store, uid.trim()) : uidChecking || !uidNickname || uidVerifiedFor !== uid.trim()} onClick={onUidContinue}>{uidChecking && !nicknameOptional(store) ? 'Санҷиши UID…' : t('continue')} <ArrowRight size={17} /></button></div>}
+  return <section className="order-screen"><div className="order-header"><button className="back-button" type="button" onClick={onBack}><ArrowLeft size={18} /> {t('back')}</button><span className="step-count">0{step} / 03</span></div><div className="order-layout"><div className="order-copy"><p className="eyebrow"><Sparkles size={14} /> {t('orderSummary')}</p><h1>{screen === 'uid' ? t(isTelegram ? 'tgUserTitle' : 'uidTitle') : t('paymentTitle')}</h1><p>{screen === 'uid' ? t(isTelegram ? 'tgUserHint' : store === 'pubg' ? 'pubgUidHint' : isBloodStrike ? 'bloodstrikeUidHint' : store === 'oxide' ? 'oxideUidHint' : store === 'wuwa' ? 'wuwaUidHint' : 'uidHint') : t('paymentHint')}</p><div className="order-summary-card"><div className="summary-label"><Clipboard size={15} /> {t('orderSummary')}</div>{selectedItems.map(({ product, quantity }) => <div className="summary-line" key={product.key}><span>{product.name[language]} × {quantity}</span><strong>{showPrice(lineTotal(product, quantity))}</strong></div>)}<div className="summary-total"><span>{t('total')}</span><strong>{totalLabel}</strong></div></div></div><div className="order-card">
+    {screen === 'uid' && <div className="form-stack"><label className="field-label" htmlFor="player-uid">{isTelegram ? t('tgUserLabel') : 'UID'}</label><div className={`input-wrap ${uidError ? 'has-error' : ''}`}>{isTelegram ? <AtSign size={18} /> : <UserRound size={18} />}{isTelegram ? <input id="player-uid" type="text" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={60} value={uid} onChange={(event) => setUid(event.target.value.replace(/\s/g, ''))} placeholder={t('tgUserPlaceholder')} autoFocus /> : <input id="player-uid" inputMode={store === 'oxide' ? 'text' : 'numeric'} autoCapitalize="characters" autoCorrect="off" spellCheck={false} maxLength={maxIdLength(store)} value={uid} onChange={(event) => setUid(cleanPlayerId(store, event.target.value))} placeholder={t('uidPlaceholder')} autoFocus />}</div>{uidError && <p className="field-error"><CircleAlert size={14} /> {uidError}</p>}{!isTelegram && uid.length > 0 && <div className="uid-check-box" style={{ border: `1px solid ${uidNickname ? 'rgba(34,197,94,.60)' : 'rgba(234,179,8,.65)'}`, background: uidNickname ? 'rgba(34,197,94,.10)' : 'rgba(234,179,8,.10)', color: uidNickname ? '#16a34a' : '#ca8a04', borderRadius: 12, padding: '11px 13px', fontSize: 13, lineHeight: 1.5 }} role="status" aria-live="polite">{uidChecking ? 'Санҷиши аккаунт...' : uidNickname ? <><Check size={16} /> Никнейм: <strong>{uidNickname}</strong></> : uidCheckError ? uidCheckError : isPlayerId(store, uid) ? 'Санҷиши аккаунт...' : t('uidRange').replace('{max}', String(maxIdLength(store)))}</div>}{store === 'wuwa' && <><span className="field-label">{t('serverLabel')}</span><div className="language-options">{WUWA_SERVERS.map((item) => <button className={server === item ? 'active' : ''} type="button" key={item} aria-pressed={server === item} onClick={() => setServer(item)}>{item}{server === item && <Check size={15} />}</button>)}</div></>}{recents.length > 0 && <div className="recent-recipients"><span>{t('recentRecipients')}</span><div>{recents.map((item) => <button type="button" key={item} className={uid === item ? 'active' : ''} onClick={() => setUid(item)}>{isTelegram ? `@${item}` : item}</button>)}</div></div>}<button className="primary-button full" type="button" disabled={isTelegram ? false : nicknameOptional(store) ? !isPlayerId(store, uid.trim()) || (store === 'wuwa' && !server) : uidChecking || !uidNickname || uidVerifiedFor !== uid.trim()} onClick={onUidContinue}>{uidChecking && !nicknameOptional(store) ? 'Санҷиши UID…' : t('continue')} <ArrowRight size={17} /></button></div>}
     {screen === 'payment' && <div className="form-stack"><PaymentOption method="alif" selected={payment === 'alif'} icon={<img src={assetUrl('products/payment-alif.webp')} alt="" />} label={t('payAlif')} onClick={() => onPaymentSelect('alif')} /><PaymentOption method="dc" selected={payment === 'dc'} icon={<img src={assetUrl('products/payment-dc.webp')} alt="" />} label={t('payDC')} onClick={() => onPaymentSelect('dc')} /><PaymentOption method="other" selected={payment === 'other'} icon={<Banknote size={22} />} label={t('payOther')} onClick={() => onPaymentSelect('other')} /><div className="payment-reminder"><Info size={16} /><span>{t('exactAmount')} <strong>{money(Number.parseFloat(exactTjs))} TJS</strong>{isConverted() && ` (≈ ${totalLabel})`}</span></div>{error && <p className="field-error"><CircleAlert size={14} /> {error}</p>}<button className="primary-button full" type="button" disabled={!payment || submitting} onClick={() => void onPaymentContinue()}>{submitting ? t('sending') : t('continueToPay')} <ArrowRight size={17} /></button></div>}
   </div></div></section>;
 }
