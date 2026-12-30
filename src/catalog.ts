@@ -3,7 +3,7 @@ import { assetUrl } from './assets';
 import { DEFAULT_PRODUCTS } from './defaultProducts';
 
 export type Language = 'tj' | 'ru' | 'en';
-export type StoreId = 'freefire' | 'pubg' | 'bloodstrike' | 'oxide' | 'telegram';
+export type StoreId = 'freefire' | 'pubg' | 'bloodstrike' | 'oxide' | 'wuwa' | 'telegram';
 /** Sub-sections of the PUBG "Spe-Packs" tab; stored in the product's `behavior` field. */
 export const PACK_GROUPS = ['g_elite', 'g_prime', 'g_plus', 'g_weekly', 'g_extra'] as const;
 export type PackGroup = (typeof PACK_GROUPS)[number];
@@ -35,11 +35,11 @@ export type CartLine = { product: Product; quantity: number };
 export type HeroImages = Record<StoreId, string | null>;
 export type CatalogPayload = { products: Product[]; hero: HeroImages; starRate?: number };
 
-export const STORES: StoreId[] = ['freefire', 'pubg', 'bloodstrike', 'oxide', 'telegram'];
-export const STORE_LABELS: Record<StoreId, string> = { freefire: 'Free Fire', pubg: 'PUBG Mobile', bloodstrike: 'Blood Strike', oxide: 'Oxide', telegram: 'Telegram' };
+export const STORES: StoreId[] = ['freefire', 'pubg', 'bloodstrike', 'oxide', 'wuwa', 'telegram'];
+export const STORE_LABELS: Record<StoreId, string> = { freefire: 'Free Fire', pubg: 'PUBG Mobile', bloodstrike: 'Blood Strike', oxide: 'Oxide', wuwa: 'Wuthering Waves', telegram: 'Telegram' };
 
 export function toStoreId(value: unknown): StoreId {
-  return value === 'telegram' || value === 'pubg' || value === 'bloodstrike' || value === 'oxide' ? value : 'freefire';
+  return value === 'telegram' || value === 'pubg' || value === 'bloodstrike' || value === 'oxide' || value === 'wuwa' ? value : 'freefire';
 }
 
 export function packGroupOf(product: Product): PackGroup {
@@ -50,6 +50,7 @@ export const STORE_CATEGORIES: Record<StoreId, string[]> = {
   pubg: ['uc', 'packs', 'wow'],
   bloodstrike: ['golds', 'passes'],
   oxide: ['coins', 'bp', 'special'],
+  wuwa: ['lunite', 'subscription'],
   telegram: ['stars', 'premium'],
 };
 export const RECENT_KEYS: Record<StoreId, string> = {
@@ -57,6 +58,7 @@ export const RECENT_KEYS: Record<StoreId, string> = {
   pubg: 'almaz_recent_pubg_uids',
   bloodstrike: 'almaz_recent_bloodstrike_uids',
   oxide: 'almaz_recent_oxide_uids',
+  wuwa: 'almaz_recent_wuwa_uids',
   telegram: 'almaz_recent_tg_usernames',
 };
 export const MAX_RECENTS = 3;
@@ -143,7 +145,7 @@ export function applySelection(products: Product[], current: Record<string, numb
 // ---------- recipients ----------
 
 export function isValidUid(value: string): boolean {
-  return /^\d{5,20}$/.test(value);
+  return /^[0-9A-F]{5,18}$/.test(value);
 }
 
 /** Accepts "name", "@name" or a t.me link and returns the bare lower-case username. */
@@ -207,7 +209,7 @@ function parseProduct(value: unknown): Product | null {
   const store = value['store'];
   const category = value['category'];
   const price = Number(value['price']);
-  if (typeof key !== 'string' || !key || (store !== 'freefire' && store !== 'pubg' && store !== 'bloodstrike' && store !== 'oxide' && store !== 'telegram')) return null;
+  if (typeof key !== 'string' || !key || (store !== 'freefire' && store !== 'pubg' && store !== 'bloodstrike' && store !== 'oxide' && store !== 'wuwa' && store !== 'telegram')) return null;
   if (typeof category !== 'string' || !Number.isFinite(price) || price <= 0) return null;
   const behavior = value['behavior'];
   const compareAt = value['compareAt'];
@@ -240,7 +242,7 @@ export function parseCatalog(value: unknown): CatalogPayload | null {
   const hero = isRecord(value['hero']) ? value['hero'] : {};
   const read = (store: StoreId): string | null => (typeof hero[store] === 'string' && hero[store] ? hero[store] : null);
   const rate = isRecord(value['stars']) ? Number(value['stars']['rate']) : NaN;
-  return { products, hero: { freefire: read('freefire'), pubg: read('pubg'), bloodstrike: read('bloodstrike'), oxide: read('oxide'), telegram: read('telegram') }, starRate: rate > 0 ? rate : undefined };
+  return { products, hero: { freefire: read('freefire'), pubg: read('pubg'), bloodstrike: read('bloodstrike'), oxide: read('oxide'), wuwa: read('wuwa'), telegram: read('telegram') }, starRate: rate > 0 ? rate : undefined };
 }
 
 /** Loads the live catalog; returns null when the server has none, so the built-in catalog stays in use. */
@@ -278,14 +280,24 @@ export async function adminRequest(action: string, initData: string, payload: Re
   }
 }
 
-// Free Fire: 5–12 рақам. PUBG, Blood Strike, Oxide: ҳадди ақал 5 (64 — танҳо муҳофизат аз матни беохир).
+// Дарозии ID: ҳадди ақал 5. Oxide ҳарфҳои A–F низ дорад.
+export function maxIdLength(store: StoreId): number {
+  return store === 'freefire' ? 12 : store === 'wuwa' ? 13 : 18;
+}
 export function isPlayerId(store: StoreId, value: string): boolean {
-  return (store === 'freefire' ? /^\d{5,12}$/ : /^\d{5,64}$/).test(value);
+  const chars = store === 'oxide' ? '[0-9A-F]' : '\\d';
+  return new RegExp(`^${chars}{5,${maxIdLength(store)}}$`).test(value);
+}
+export function cleanPlayerId(store: StoreId, value: string): string {
+  return store === 'oxide' ? value.toUpperCase().replace(/[^0-9A-F]/g, '') : value.replace(/\D/g, '');
 }
 
-// Ник ёфт нашавад ҳам фармоиш пеш меравад
+export const WUWA_SERVERS = ['America', 'Europe', 'Asia', 'SEA', 'HMT'];
+
+// Мағозаҳое, ки дар онҳо ник ихтиёрӣ аст. Холӣ = ник барои ҳама ҳатмӣ.
+const OPTIONAL_NICKNAME: StoreId[] = [];
 export function nicknameOptional(store: StoreId): boolean {
-  return store === 'bloodstrike' || store === 'oxide';
+  return OPTIONAL_NICKNAME.includes(store);
 }
 
 // ---------- асъор: танҳо барои намоиш; пардохт ҳамеша бо сомонӣ ----------
