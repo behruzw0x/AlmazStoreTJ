@@ -1,5 +1,5 @@
 import './star.css';
-import { money, round2, type Language, type Product } from './catalog';
+import {round2, type Language, type Product, showPrice, isConverted} from './catalog';
 
 export const STAR_KEY = 'stars_custom';
 export const STAR_MIN = 50;
@@ -44,6 +44,6 @@ export default function StarAmount({ language, value, total, rate, currency, onC
       <span className="star-custom-unit">Stars</span>
     </div>
     {invalid && <p className="field-error">{tx.error}</p>}
-    <div className="star-custom-total"><small>1 ⭐ = {rate} {currency}</small><strong>{money(total)} {currency}</strong></div>
+    <div className="star-custom-total"><small>1 ⭐ = {showPrice(rate, isConverted() ? 4 : 3)}</small><strong>{showPrice(total)}</strong></div>
   </div>;
 }

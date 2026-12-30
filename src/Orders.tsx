@@ -1,3 +1,4 @@
+import { showPrice } from './catalog';
 import SnowCap from './SnowCap';
 import { useEffect, useRef, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Clock3, Copy, Download, Package, RefreshCw, WifiOff, X } from 'lucide-react';
@@ -92,7 +93,7 @@ export default function OrdersPanel({ snow, api, initData, language, orders, foc
       if (data.stats && onStats) onStats({ spent: Number(data.stats.spent || 0), total: Number(data.stats.total || 0), completed: Number(data.stats.completed || 0), rejected: Number(data.stats.rejected || 0) });
       const fresh: OrderView[] = data.orders.map((o: Record<string, unknown>) => ({
         id: String(o.order_id || ''), uid: String(o.uid || ''), pkgName: String(o.package_name || ''), price: `${o.price} TJS`,
-        status: String(o.status || 'pending'), date: String(o.created_at || ''), store: ['telegram', 'pubg', 'bloodstrike'].includes(String(o.service_type)) ? String(o.service_type) : 'freefire',
+        status: String(o.status || 'pending'), date: String(o.created_at || ''), store: ['telegram', 'pubg', 'bloodstrike', 'oxide'].includes(String(o.service_type)) ? String(o.service_type) : 'freefire',
         nickname: String(o.nickname || ''), payment: String(o.payment || ''),
       }));
       fresh.forEach((o) => confirmed.add(o.id));
@@ -151,7 +152,7 @@ export default function OrdersPanel({ snow, api, initData, language, orders, foc
         </div>
 
         <div className="snow-host"><section className="order-stats" aria-label="Order statistics">
-          <div className="order-stat-main"><span>{tx.spent}</span><strong>{(stats?.spent ?? orders.reduce((sum, item) => sum + (statusOf(item.status) === 'completed' ? (Number.parseFloat(item.price.replace(/[^0-9.]/g, '')) || 0) : 0), 0)).toFixed(2)} TJS</strong></div>
+          <div className="order-stat-main"><span>{tx.spent}</span><strong>{showPrice(stats?.spent ?? orders.reduce((sum, item) => sum + (statusOf(item.status) === 'completed' ? (Number.parseFloat(item.price.replace(/[^0-9.]/g, '')) || 0) : 0), 0))}</strong></div>
           <div className="order-stat-grid">
             <span><small>{tx.totalOrders}</small><b>{stats?.total ?? orders.length}</b></span>
             <span><small>{tx.accepted}</small><b>{stats?.completed ?? orders.filter((item) => statusOf(item.status) === 'completed').length}</b></span>
@@ -180,7 +181,7 @@ export default function OrdersPanel({ snow, api, initData, language, orders, foc
                       </em>
                     )}
                   </span>
-                  <span className="item-product"><p>{order.pkgName}</p><b>{order.price}</b></span>
+                  <span className="item-product"><p>{order.pkgName}</p><b>{showPrice(Number.parseFloat(order.price) || 0)}</b></span>
                   <span><small>{formatDateTime(order.date)}</small><span className="item-more">{tx.more}<ChevronRight size={15} /></span></span>
                 </button>
               ))}
@@ -201,7 +202,7 @@ export default function OrdersPanel({ snow, api, initData, language, orders, foc
               <div className="ticket-cut" />
               {rowsOf(selected, tx).map(([label, value]) => <div className="ticket-row" key={label}><span>{label}</span><b>{value}</b></div>)}
               <div className="ticket-cut" />
-              <div className="ticket-total"><span>{tx.total}</span><b>{selected.price}</b></div>
+              <div className="ticket-total"><span>{tx.total}</span><b>{showPrice(Number.parseFloat(selected.price) || 0)}</b></div>
               {status === 'completed' && <div className="ticket-stamp">{tx.stamp}<small>AlmazStoreTJ</small></div>}
             </div>
             {note && <p className="receipt-note">{note}</p>}

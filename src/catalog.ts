@@ -3,7 +3,7 @@ import { assetUrl } from './assets';
 import { DEFAULT_PRODUCTS } from './defaultProducts';
 
 export type Language = 'tj' | 'ru' | 'en';
-export type StoreId = 'freefire' | 'pubg' | 'bloodstrike' | 'telegram';
+export type StoreId = 'freefire' | 'pubg' | 'bloodstrike' | 'oxide' | 'telegram';
 /** Sub-sections of the PUBG "Spe-Packs" tab; stored in the product's `behavior` field. */
 export const PACK_GROUPS = ['g_elite', 'g_prime', 'g_plus', 'g_weekly', 'g_extra'] as const;
 export type PackGroup = (typeof PACK_GROUPS)[number];
@@ -35,11 +35,11 @@ export type CartLine = { product: Product; quantity: number };
 export type HeroImages = Record<StoreId, string | null>;
 export type CatalogPayload = { products: Product[]; hero: HeroImages; starRate?: number };
 
-export const STORES: StoreId[] = ['freefire', 'pubg', 'bloodstrike', 'telegram'];
-export const STORE_LABELS: Record<StoreId, string> = { freefire: 'Free Fire', pubg: 'PUBG Mobile', bloodstrike: 'Blood Strike', telegram: 'Telegram' };
+export const STORES: StoreId[] = ['freefire', 'pubg', 'bloodstrike', 'oxide', 'telegram'];
+export const STORE_LABELS: Record<StoreId, string> = { freefire: 'Free Fire', pubg: 'PUBG Mobile', bloodstrike: 'Blood Strike', oxide: 'Oxide', telegram: 'Telegram' };
 
 export function toStoreId(value: unknown): StoreId {
-  return value === 'telegram' || value === 'pubg' || value === 'bloodstrike' ? value : 'freefire';
+  return value === 'telegram' || value === 'pubg' || value === 'bloodstrike' || value === 'oxide' ? value : 'freefire';
 }
 
 export function packGroupOf(product: Product): PackGroup {
@@ -49,12 +49,14 @@ export const STORE_CATEGORIES: Record<StoreId, string[]> = {
   freefire: ['diamonds', 'memberships', 'levelUp'],
   pubg: ['uc', 'packs', 'wow'],
   bloodstrike: ['golds', 'passes'],
+  oxide: ['coins', 'bp', 'special'],
   telegram: ['stars', 'premium'],
 };
 export const RECENT_KEYS: Record<StoreId, string> = {
   freefire: 'almaz_recent_ff_uids',
   pubg: 'almaz_recent_pubg_uids',
   bloodstrike: 'almaz_recent_bloodstrike_uids',
+  oxide: 'almaz_recent_oxide_uids',
   telegram: 'almaz_recent_tg_usernames',
 };
 export const MAX_RECENTS = 3;
@@ -205,7 +207,7 @@ function parseProduct(value: unknown): Product | null {
   const store = value['store'];
   const category = value['category'];
   const price = Number(value['price']);
-  if (typeof key !== 'string' || !key || (store !== 'freefire' && store !== 'pubg' && store !== 'bloodstrike' && store !== 'telegram')) return null;
+  if (typeof key !== 'string' || !key || (store !== 'freefire' && store !== 'pubg' && store !== 'bloodstrike' && store !== 'oxide' && store !== 'telegram')) return null;
   if (typeof category !== 'string' || !Number.isFinite(price) || price <= 0) return null;
   const behavior = value['behavior'];
   const compareAt = value['compareAt'];
@@ -238,7 +240,7 @@ export function parseCatalog(value: unknown): CatalogPayload | null {
   const hero = isRecord(value['hero']) ? value['hero'] : {};
   const read = (store: StoreId): string | null => (typeof hero[store] === 'string' && hero[store] ? hero[store] : null);
   const rate = isRecord(value['stars']) ? Number(value['stars']['rate']) : NaN;
-  return { products, hero: { freefire: read('freefire'), pubg: read('pubg'), bloodstrike: read('bloodstrike'), telegram: read('telegram') }, starRate: rate > 0 ? rate : undefined };
+  return { products, hero: { freefire: read('freefire'), pubg: read('pubg'), bloodstrike: read('bloodstrike'), oxide: read('oxide'), telegram: read('telegram') }, starRate: rate > 0 ? rate : undefined };
 }
 
 /** Loads the live catalog; returns null when the server has none, so the built-in catalog stays in use. */
@@ -276,7 +278,24 @@ export async function adminRequest(action: string, initData: string, payload: Re
   }
 }
 
-// Blood Strike ID-ҳои дарозтар дорад
+// Free Fire: 5–12 рақам. PUBG, Blood Strike, Oxide: ҳадди ақал 5 (64 — танҳо муҳофизат аз матни беохир).
 export function isPlayerId(store: StoreId, value: string): boolean {
-  return (store === 'bloodstrike' ? /^\d{5,20}$/ : /^\d{5,12}$/).test(value);
+  return (store === 'freefire' ? /^\d{5,12}$/ : /^\d{5,64}$/).test(value);
 }
+
+// Ник ёфт нашавад ҳам фармоиш пеш меравад
+export function nicknameOptional(store: StoreId): boolean {
+  return store === 'bloodstrike' || store === 'oxide';
+}
+
+// ---------- асъор: танҳо барои намоиш; пардохт ҳамеша бо сомонӣ ----------
+
+export type Currency = 'TJS' | 'RUB' | 'USD';
+export const CURRENCIES: Currency[] = ['TJS', 'RUB', 'USD'];
+const TJS_PER_UNIT: Record<Currency, number> = { TJS: 1, RUB: 0.1138, USD: 9.47 };
+let shown: Currency = 'TJS';
+export function setShownCurrency(value: Currency): void { shown = value; }
+export function showPrice(tjs: number, digits = 2): string {
+  return `${(tjs / TJS_PER_UNIT[shown]).toFixed(digits)} ${shown}`;
+}
+export function isConverted(): boolean { return shown !== 'TJS'; }

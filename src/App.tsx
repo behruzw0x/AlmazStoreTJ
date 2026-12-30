@@ -48,7 +48,7 @@ import {
 } from 'lucide-react';
 import AdminPanel from './AdminPanel';
 import { assetUrl } from './assets';
-import { isPlayerId,
+import { isPlayerId, nicknameOptional, showPrice, setShownCurrency, isConverted, CURRENCIES,
   ASTJ_API,
   DEFAULT_PRODUCTS,
   PACK_GROUPS,
@@ -446,6 +446,9 @@ function CategoryIcon({ category, size }: { category: string; size: number }) {
   if (category === 'uc') return <Coins size={size} />;
   if (category === 'packs') return <Gift size={size} />;
   if (category === 'wow') return <Sparkles size={size} />;
+  if (category === 'coins') return <Coins size={size} />;
+  if (category === 'bp') return <Ticket size={size} />;
+  if (category === 'special') return <Gift size={size} />;
   if (category === 'golds') return <Coins size={size} />;
   if (category === 'passes') return <Ticket size={size} />;
   if (category === 'memberships') return <Ticket size={size} />;
@@ -463,14 +466,14 @@ function App() {
   // so nothing chosen in one store leaks into the other.
   const [store, setStore] = useState<StoreId>('freefire');
   const [catalog, setCatalog] = useState<Product[]>(DEFAULT_PRODUCTS);
-  const [heroImages, setHeroImages] = useState<HeroImages>({ freefire: null, pubg: null, bloodstrike: null, telegram: null });
-  const [categoryByStore, setCategoryByStore] = useState<Record<StoreId, string>>({ freefire: 'diamonds', pubg: 'uc', bloodstrike: 'golds', telegram: 'stars' });
+  const [heroImages, setHeroImages] = useState<HeroImages>({ freefire: null, pubg: null, bloodstrike: null, oxide: null, telegram: null });
+  const [categoryByStore, setCategoryByStore] = useState<Record<StoreId, string>>({ freefire: 'diamonds', pubg: 'uc', bloodstrike: 'golds', oxide: 'coins', telegram: 'stars' });
   // null — миқдор аз бастаҳои интихобшуда меояд; матн — муштарӣ худаш навиштааст
   const [customStars, setCustomStars] = useState<string | null>(null);
   const [starRate, setStarRate] = useState(STAR_RATE);
-  const [selectionByStore, setSelectionByStore] = useState<Record<StoreId, Record<string, number>>>({ freefire: {}, pubg: {}, bloodstrike: {}, telegram: {} });
-  const [recipientByStore, setRecipientByStore] = useState<Record<StoreId, string>>({ freefire: '', pubg: '', bloodstrike: '', telegram: '' });
-  const [recents, setRecents] = useState<Record<StoreId, string[]>>(() => ({ freefire: readRecents('freefire'), pubg: readRecents('pubg'), bloodstrike: readRecents('bloodstrike'), telegram: readRecents('telegram') }));
+  const [selectionByStore, setSelectionByStore] = useState<Record<StoreId, Record<string, number>>>({ freefire: {}, pubg: {}, bloodstrike: {}, oxide: {}, telegram: {} });
+  const [recipientByStore, setRecipientByStore] = useState<Record<StoreId, string>>({ freefire: '', pubg: '', bloodstrike: '', oxide: '', telegram: '' });
+  const [recents, setRecents] = useState<Record<StoreId, string[]>>(() => ({ freefire: readRecents('freefire'), pubg: readRecents('pubg'), bloodstrike: readRecents('bloodstrike'), oxide: readRecents('oxide'), telegram: readRecents('telegram') }));
   const [isAdmin, setIsAdmin] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
   // Апп бо менюи мағозаҳо (экрани асосӣ) кушода мешавад
@@ -496,6 +499,9 @@ function App() {
   const [payableTotal, setPayableTotal] = useState<number | null>(null);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
+  const [currency, setCurrency] = useState(() => CURRENCIES.find((item) => item === getStored('almaz_currency', 'TJS')) ?? 'TJS');
+  setShownCurrency(currency);
+  useEffect(() => { setStored('almaz_currency', currency); }, [currency]);
 
   const t = (key: string): string => translations[language][key] ?? key;
   const tgApp = getTelegramApp();
@@ -709,7 +715,7 @@ function App() {
   const hasSelection = selectedItems.length > 0;
   const currentCategoryProducts = storeProducts.filter((product) => product.category === category);
   const effectiveTotal = payableTotal ?? total;
-const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
+const totalLabel = showPrice(effectiveTotal);
 
   const showToast = (message: string): void => {
     setToast(message);
@@ -774,11 +780,11 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
     } else {
       const normalized = uid.trim();
       if (!isPlayerId(store, normalized)) {
-        setUidError(store === 'bloodstrike' ? t('uidInvalid').replace('12', '20') : t('uidInvalid'));
+        setUidError(store === 'freefire' ? t('uidInvalid') : t('uidMin'));
         return;
       }
-      // Дар Blood Strike ник ихтиёрӣ аст: наёбад ҳам фармоиш пеш меравад
-      if (store !== 'bloodstrike' && (uidChecking || !uidNickname || uidVerifiedFor !== normalized)) {
+      // Дар Blood Strike ва Oxide ник ихтиёрӣ аст: наёбад ҳам фармоиш пеш меравад
+      if (!nicknameOptional(store) && (uidChecking || !uidNickname || uidVerifiedFor !== normalized)) {
         setUidError('Аввал интизор шавед, то никнейми аккаунт тасдиқ шавад.');
         return;
       }
@@ -879,7 +885,7 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
         uid: isTelegram ? `@${recipient}` : recipient,
         pkg: selectedItems.map(({ product }) => product.key).join(','),
         pkgName: selectedItems.map(({ product, quantity }) => product.key === STAR_KEY ? product.name[language] : `${product.name[language]} × ${quantity}`).join(', '),
-        price: `${money(Number(result['price']))} ${t('currency')}`,
+        price: `${money(Number(result['price']))} TJS`,
         status: 'pending',
         date: new Date().toISOString(),
         store,
@@ -922,14 +928,16 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
 
   const heroImage = heroImages[store];
   const isPubg = store === 'pubg';
-  const brandSub = t(isTelegram ? 'tgBrandSub' : isPubg ? 'pubgBrandSub' : isBloodStrike ? 'bloodstrikeBrandSub' : 'brandSub');
+  const brandSub = t(isTelegram ? 'tgBrandSub' : isPubg ? 'pubgBrandSub' : isBloodStrike ? 'bloodstrikeBrandSub' : store === 'oxide' ? 'oxideBrandSub' : 'brandSub');
   const hero = isTelegram
     ? { eyebrow: 'tgHeroEyebrow', title: 'tgHeroTitle', sub: 'tgHeroSub', caption: 'tgHeroCaption' }
     : isPubg
       ? { eyebrow: 'pubgHeroEyebrow', title: 'pubgHeroTitle', sub: 'pubgHeroSub', caption: 'pubgHeroCaption' }
       : isBloodStrike
         ? { eyebrow: 'bloodstrikeHeroEyebrow', title: 'bloodstrikeHeroTitle', sub: 'bloodstrikeHeroSub', caption: 'bloodstrikeHeroCaption' }
-        : { eyebrow: 'heroEyebrow', title: 'heroTitle', sub: 'heroSub', caption: 'heroCaption' };
+        : store === 'oxide'
+          ? { eyebrow: 'oxideHeroEyebrow', title: 'oxideHeroTitle', sub: 'oxideHeroSub', caption: 'oxideHeroCaption' }
+          : { eyebrow: 'heroEyebrow', title: 'heroTitle', sub: 'heroSub', caption: 'heroCaption' };
   const packSections = category === 'packs'
     ? PACK_GROUPS.map((group) => ({ group, items: currentCategoryProducts.filter((product) => packGroupOf(product) === group) })).filter((section) => section.items.length > 0)
     : [];
@@ -973,7 +981,7 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
                 ? <img className="hero-custom" src={resolveImage(heroImage)} alt="" />
                 : isTelegram
                   ? <div className="hero-placeholder"><Send size={72} strokeWidth={1.8} /><span className="hero-placeholder-star"><Star size={26} /></span></div>
-                  : <img src={assetUrl(isPubg ? 'stores/pubg.webp' : isBloodStrike ? 'stores/bloodstrike.webp' : 'ff-icon.png')} alt="" />}
+                  : <img src={assetUrl(isPubg ? 'stores/pubg.webp' : isBloodStrike ? 'stores/bloodstrike.webp' : store === 'oxide' ? 'products/oxide/hero.webp' : 'ff-icon.png')} alt="" />}
             <span className="hero-chip">{isTelegram ? <Send size={14} /> : isPubg ? <Coins size={14} /> : isBloodStrike ? <Sparkles size={14} /> : <Gem size={14} />} ASTJ</span></div>
           </section>
 
@@ -996,14 +1004,14 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
           <section className="trust-strip"><div><ShieldCheck size={20} /><span><strong>{t('connected')}</strong><small>{brandSub}</small></span></div><div><WalletCards size={20} /><span><strong>{t('payAlif')}</strong><small>{t('payDC')}</small></span></div><div role="button" tabIndex={0} onClick={() => openSupport()}><Headphones size={20} /><span><strong>{t('support')}</strong><small>{t('openSupport')}</small></span></div></section>
         </>}
 
-        {!menuOpen && screen !== 'catalog' && <OrderScreen screen={screen} store={store} recents={recents[store]} submitting={submitting} t={t} language={language} selectedItems={selectedItems} totalLabel={totalLabel} uid={uid} uidError={uidError} uidChecking={uidChecking} uidNickname={uidNickname} uidCheckError={uidCheckError} uidVerifiedFor={uidVerifiedFor} payment={payment} error={error} setUid={setUid} onBack={stepBack} onUidContinue={continueFromUid} onPaymentSelect={choosePayment} onPaymentContinue={continueFromPayment} />}
+        {!menuOpen && screen !== 'catalog' && <OrderScreen screen={screen} store={store} recents={recents[store]} submitting={submitting} t={t} language={language} selectedItems={selectedItems} totalLabel={totalLabel} exactTjs={String(effectiveTotal)} uid={uid} uidError={uidError} uidChecking={uidChecking} uidNickname={uidNickname} uidCheckError={uidCheckError} uidVerifiedFor={uidVerifiedFor} payment={payment} error={error} setUid={setUid} onBack={stepBack} onUidContinue={continueFromUid} onPaymentSelect={choosePayment} onPaymentContinue={continueFromPayment} />}
 
       </main>
 
       <nav className="bottom-nav" aria-label="Primary navigation">
         {snowEnabled && <SnowCap depth={15} radius={18} />}
         <span className="nav-pill" aria-hidden="true" style={{ transform: `translateX(calc(${Math.max(navIndex, 0)} * (100% + 4px)))`, opacity: navIndex < 0 ? 0 : 1 }} />
-        <button type="button" className={navIndex === 0 ? 'active' : ''} onClick={() => { if (ordersOpen || settingsOpen || supportOpen) { setOrdersOpen(false); setSettingsOpen(false); setSupportOpen(false); } else { setMenuOpen(false); setScreen('catalog'); } }}>{menuOpen ? <House size={19} /> : isTelegram ? <Send size={19} /> : isPubg ? <Coins size={19} /> : isBloodStrike ? <Sparkles size={19} /> : <Gem size={19} />}<span>{menuOpen ? t('home') : isTelegram ? STORE_LABELS.telegram : isPubg ? 'UC' : isBloodStrike ? 'Golds' : t('diamonds')}</span></button>
+        <button type="button" className={navIndex === 0 ? 'active' : ''} onClick={() => { if (ordersOpen || settingsOpen || supportOpen) { setOrdersOpen(false); setSettingsOpen(false); setSupportOpen(false); } else { setMenuOpen(false); setScreen('catalog'); } }}>{menuOpen ? <House size={19} /> : isTelegram ? <Send size={19} /> : isPubg ? <Coins size={19} /> : isBloodStrike ? <Sparkles size={19} /> : store === 'oxide' ? <Coins size={19} /> : <Gem size={19} />}<span>{menuOpen ? t('home') : isTelegram ? STORE_LABELS.telegram : isPubg ? 'UC' : isBloodStrike ? 'Golds' : store === 'oxide' ? 'Coins' : t('diamonds')}</span></button>
         <button type="button" className={navIndex === 1 ? 'active' : ''} onClick={() => { setSettingsOpen(false); setSupportOpen(false); setFocusOrder(null); setOrdersOpen(true); }}><Package size={19} /><span>{t('orders')}</span></button>
         <button type="button" className={navIndex === 2 ? 'active' : ''} onClick={() => openSupport()}><MessageCircle size={19} />{supportUnread && <i className="nav-dot" />}<span>{t('support')}</span></button>
         <button type="button" className={navIndex === 3 ? 'active' : ''} onClick={() => { setOrdersOpen(false); setSupportOpen(false); setSettingsOpen(true); }}><Settings size={19} /><span>{t('settings')}</span></button>
@@ -1013,7 +1021,7 @@ const totalLabel = `${money(effectiveTotal)} ${t('currency')}`;
 
       {ordersOpen && <OrdersPanel snow={snowEnabled} api={ASTJ_API} initData={initData} language={language} orders={orders} stats={orderStats} onStats={setOrderStats} focusId={focusOrder} onClose={() => { setOrdersOpen(false); setFocusOrder(null); }} onNewOrder={() => { setOrdersOpen(false); setFocusOrder(null); setMenuOpen(false); resetOrder(); }} onProblem={(id) => { setSupportOrder(id); openSupport(); }} onSync={syncOrders} />}
       {supportOpen && <SupportPanel snow={snowEnabled} api={ASTJ_API} initData={initData} language={language} orderId={supportOrder} initialView={supportInitialView} onClose={() => { setSupportOpen(false); setSupportOrder(null); }} />}
-      {settingsOpen && <SettingsPanel onSupport={() => openSupport()} language={language} t={t} snowEnabled={snowEnabled} musicEnabled={musicEnabled} openFaq={openFaq} setLanguage={setLanguage} setSnowEnabled={setSnowEnabled} setMusicEnabled={setMusicEnabled} setOpenFaq={setOpenFaq} onClose={() => setSettingsOpen(false)} />}
+      {settingsOpen && <SettingsPanel currency={currency} setCurrency={setCurrency} onSupport={() => openSupport()} language={language} t={t} snowEnabled={snowEnabled} musicEnabled={musicEnabled} openFaq={openFaq} setLanguage={setLanguage} setSnowEnabled={setSnowEnabled} setMusicEnabled={setMusicEnabled} setOpenFaq={setOpenFaq} onClose={() => setSettingsOpen(false)} />}
       {adminOpen && isAdmin && <AdminPanel t={t} language={language} initData={initData} catalog={catalog} heroImages={heroImages} onCatalog={applyCatalog} onClose={() => setAdminOpen(false)} />}
       <ReviewModal api={ASTJ_API} initData={initData} t={t} paused={adminOpen || screen === 'payment'} />
       {toast && <div className="toast" role="status">{toast}</div>}
@@ -1030,7 +1038,7 @@ function ProductCard({ product, language, t, quantity, onSelect }: ProductCardPr
   return <article className={`product-card ${selected ? 'selected' : ''}`}>
     <button className="product-main" type="button" onClick={() => onSelect(product.key, selected ? 0 : 1)} aria-pressed={selected}>
       <div className="product-visual"><img src={resolveImage(product.image)} alt="" /><span className="product-tag"><CategoryIcon category={product.category} size={12} /></span>{product.key === 'd341' && <span className="popular-tag">{t('popular')}</span>}{display.percent !== null && <span className="discount-tag" title={t('savings')}>−{formatPercent(display.percent)}%</span>}</div>
-      <div className="product-info"><h3>{product.name[language]}</h3><p>{product.description[language]}</p>{display.original !== null && <span className="price-compare">{money(display.original)} {t('currency')}</span>}<strong className={display.original !== null ? 'price-sale' : ''}>{money(display.price)} <small>{t('currency')}</small></strong></div>
+      <div className="product-info"><h3>{product.name[language]}</h3><p>{product.description[language]}</p>{display.original !== null && <span className="price-compare">{showPrice(display.original)}</span>}<strong className={display.original !== null ? 'price-sale' : ''}>{showPrice(display.price)}</strong></div>
       <span className={`select-mark ${selected ? 'checked' : ''}`}>{selected ? <Check size={15} /> : <PlusIcon />}</span>
     </button>
     {selected && limit > 1 && <div className="quantity-control" aria-label={`${product.name[language]} ${t('quantity')}`}><button type="button" onClick={() => onSelect(product.key, quantity - 1)} aria-label="Decrease quantity">−</button><span>{quantity}</span><button type="button" disabled={quantity >= limit} onClick={() => onSelect(product.key, quantity + 1)} aria-label="Increase quantity">+</button></div>}
@@ -1050,6 +1058,7 @@ type OrderScreenProps = {
   language: Language;
   selectedItems: { product: Product; quantity: number }[];
   totalLabel: string;
+  exactTjs: string;
   uid: string;
   uidError: string;
   uidChecking: boolean;
@@ -1065,13 +1074,13 @@ type OrderScreenProps = {
   onPaymentContinue: () => void;
 };
 
-function OrderScreen({ screen, store, recents, submitting, t, language, selectedItems, totalLabel, uid, uidError, uidChecking, uidNickname, uidCheckError, uidVerifiedFor, payment, error, setUid, onBack, onUidContinue, onPaymentSelect, onPaymentContinue }: OrderScreenProps) {
+function OrderScreen({ screen, store, recents, submitting, t, language, selectedItems, totalLabel, exactTjs, uid, uidError, uidChecking, uidNickname, uidCheckError, uidVerifiedFor, payment, error, setUid, onBack, onUidContinue, onPaymentSelect, onPaymentContinue }: OrderScreenProps) {
   const step = screen === 'uid' ? 1 : 2;
   const isTelegram = store === 'telegram';
   const isBloodStrike = store === 'bloodstrike';
-  return <section className="order-screen"><div className="order-header"><button className="back-button" type="button" onClick={onBack}><ArrowLeft size={18} /> {t('back')}</button><span className="step-count">0{step} / 03</span></div><div className="order-layout"><div className="order-copy"><p className="eyebrow"><Sparkles size={14} /> {t('orderSummary')}</p><h1>{screen === 'uid' ? t(isTelegram ? 'tgUserTitle' : 'uidTitle') : t('paymentTitle')}</h1><p>{screen === 'uid' ? t(isTelegram ? 'tgUserHint' : store === 'pubg' ? 'pubgUidHint' : isBloodStrike ? 'bloodstrikeUidHint' : 'uidHint') : t('paymentHint')}</p><div className="order-summary-card"><div className="summary-label"><Clipboard size={15} /> {t('orderSummary')}</div>{selectedItems.map(({ product, quantity }) => <div className="summary-line" key={product.key}><span>{product.name[language]} × {quantity}</span><strong>{money(lineTotal(product, quantity))} {t('currency')}</strong></div>)}<div className="summary-total"><span>{t('total')}</span><strong>{totalLabel}</strong></div></div></div><div className="order-card">
-    {screen === 'uid' && <div className="form-stack"><label className="field-label" htmlFor="player-uid">{isTelegram ? t('tgUserLabel') : 'UID'}</label><div className={`input-wrap ${uidError ? 'has-error' : ''}`}>{isTelegram ? <AtSign size={18} /> : <UserRound size={18} />}{isTelegram ? <input id="player-uid" type="text" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={60} value={uid} onChange={(event) => setUid(event.target.value.replace(/\s/g, ''))} placeholder={t('tgUserPlaceholder')} autoFocus /> : <input id="player-uid" inputMode="numeric" maxLength={store === 'bloodstrike' ? 20 : 12} value={uid} onChange={(event) => setUid(event.target.value.replace(/\D/g, ''))} placeholder={t('uidPlaceholder')} autoFocus />}</div>{uidError && <p className="field-error"><CircleAlert size={14} /> {uidError}</p>}{!isTelegram && uid.length > 0 && <div className="uid-check-box" style={{ border: `1px solid ${uidNickname ? 'rgba(34,197,94,.60)' : 'rgba(234,179,8,.65)'}`, background: uidNickname ? 'rgba(34,197,94,.10)' : 'rgba(234,179,8,.10)', color: uidNickname ? '#16a34a' : '#ca8a04', borderRadius: 12, padding: '11px 13px', fontSize: 13, lineHeight: 1.5 }} role="status" aria-live="polite">{uidChecking ? 'Санҷиши аккаунт...' : uidNickname ? <><Check size={16} /> Никнейм: <strong>{uidNickname}</strong></> : uidCheckError ? uidCheckError : isPlayerId(store, uid) ? 'Санҷиши аккаунт...' : `UID бояд аз 5 то ${store === 'bloodstrike' ? 20 : 12} рақам бошад.`}</div>}{recents.length > 0 && <div className="recent-recipients"><span>{t('recentRecipients')}</span><div>{recents.map((item) => <button type="button" key={item} className={uid === item ? 'active' : ''} onClick={() => setUid(item)}>{isTelegram ? `@${item}` : item}</button>)}</div></div>}<button className="primary-button full" type="button" disabled={isTelegram ? false : store === 'bloodstrike' ? !isPlayerId(store, uid.trim()) : uidChecking || !uidNickname || uidVerifiedFor !== uid.trim()} onClick={onUidContinue}>{uidChecking && store !== 'bloodstrike' ? 'Санҷиши UID…' : t('continue')} <ArrowRight size={17} /></button></div>}
-    {screen === 'payment' && <div className="form-stack"><PaymentOption method="alif" selected={payment === 'alif'} icon={<img src={assetUrl('products/payment-alif.webp')} alt="" />} label={t('payAlif')} onClick={() => onPaymentSelect('alif')} /><PaymentOption method="dc" selected={payment === 'dc'} icon={<img src={assetUrl('products/payment-dc.webp')} alt="" />} label={t('payDC')} onClick={() => onPaymentSelect('dc')} /><PaymentOption method="other" selected={payment === 'other'} icon={<Banknote size={22} />} label={t('payOther')} onClick={() => onPaymentSelect('other')} /><div className="payment-reminder"><Info size={16} /><span>{t('exactAmount')} <strong>{totalLabel}</strong></span></div>{error && <p className="field-error"><CircleAlert size={14} /> {error}</p>}<button className="primary-button full" type="button" disabled={!payment || submitting} onClick={() => void onPaymentContinue()}>{submitting ? t('sending') : t('continueToPay')} <ArrowRight size={17} /></button></div>}
+  return <section className="order-screen"><div className="order-header"><button className="back-button" type="button" onClick={onBack}><ArrowLeft size={18} /> {t('back')}</button><span className="step-count">0{step} / 03</span></div><div className="order-layout"><div className="order-copy"><p className="eyebrow"><Sparkles size={14} /> {t('orderSummary')}</p><h1>{screen === 'uid' ? t(isTelegram ? 'tgUserTitle' : 'uidTitle') : t('paymentTitle')}</h1><p>{screen === 'uid' ? t(isTelegram ? 'tgUserHint' : store === 'pubg' ? 'pubgUidHint' : isBloodStrike ? 'bloodstrikeUidHint' : store === 'oxide' ? 'oxideUidHint' : 'uidHint') : t('paymentHint')}</p><div className="order-summary-card"><div className="summary-label"><Clipboard size={15} /> {t('orderSummary')}</div>{selectedItems.map(({ product, quantity }) => <div className="summary-line" key={product.key}><span>{product.name[language]} × {quantity}</span><strong>{showPrice(lineTotal(product, quantity))}</strong></div>)}<div className="summary-total"><span>{t('total')}</span><strong>{totalLabel}</strong></div></div></div><div className="order-card">
+    {screen === 'uid' && <div className="form-stack"><label className="field-label" htmlFor="player-uid">{isTelegram ? t('tgUserLabel') : 'UID'}</label><div className={`input-wrap ${uidError ? 'has-error' : ''}`}>{isTelegram ? <AtSign size={18} /> : <UserRound size={18} />}{isTelegram ? <input id="player-uid" type="text" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={60} value={uid} onChange={(event) => setUid(event.target.value.replace(/\s/g, ''))} placeholder={t('tgUserPlaceholder')} autoFocus /> : <input id="player-uid" inputMode="numeric" maxLength={store === 'freefire' ? 12 : 64} value={uid} onChange={(event) => setUid(event.target.value.replace(/\D/g, ''))} placeholder={t('uidPlaceholder')} autoFocus />}</div>{uidError && <p className="field-error"><CircleAlert size={14} /> {uidError}</p>}{!isTelegram && uid.length > 0 && <div className="uid-check-box" style={{ border: `1px solid ${uidNickname ? 'rgba(34,197,94,.60)' : 'rgba(234,179,8,.65)'}`, background: uidNickname ? 'rgba(34,197,94,.10)' : 'rgba(234,179,8,.10)', color: uidNickname ? '#16a34a' : '#ca8a04', borderRadius: 12, padding: '11px 13px', fontSize: 13, lineHeight: 1.5 }} role="status" aria-live="polite">{uidChecking ? 'Санҷиши аккаунт...' : uidNickname ? <><Check size={16} /> Никнейм: <strong>{uidNickname}</strong></> : uidCheckError ? uidCheckError : isPlayerId(store, uid) ? 'Санҷиши аккаунт...' : (store === 'freefire' ? t('uidInvalid') : t('uidMin'))}</div>}{recents.length > 0 && <div className="recent-recipients"><span>{t('recentRecipients')}</span><div>{recents.map((item) => <button type="button" key={item} className={uid === item ? 'active' : ''} onClick={() => setUid(item)}>{isTelegram ? `@${item}` : item}</button>)}</div></div>}<button className="primary-button full" type="button" disabled={isTelegram ? false : nicknameOptional(store) ? !isPlayerId(store, uid.trim()) : uidChecking || !uidNickname || uidVerifiedFor !== uid.trim()} onClick={onUidContinue}>{uidChecking && !nicknameOptional(store) ? 'Санҷиши UID…' : t('continue')} <ArrowRight size={17} /></button></div>}
+    {screen === 'payment' && <div className="form-stack"><PaymentOption method="alif" selected={payment === 'alif'} icon={<img src={assetUrl('products/payment-alif.webp')} alt="" />} label={t('payAlif')} onClick={() => onPaymentSelect('alif')} /><PaymentOption method="dc" selected={payment === 'dc'} icon={<img src={assetUrl('products/payment-dc.webp')} alt="" />} label={t('payDC')} onClick={() => onPaymentSelect('dc')} /><PaymentOption method="other" selected={payment === 'other'} icon={<Banknote size={22} />} label={t('payOther')} onClick={() => onPaymentSelect('other')} /><div className="payment-reminder"><Info size={16} /><span>{t('exactAmount')} <strong>{money(Number.parseFloat(exactTjs))} TJS</strong>{isConverted() && ` (≈ ${totalLabel})`}</span></div>{error && <p className="field-error"><CircleAlert size={14} /> {error}</p>}<button className="primary-button full" type="button" disabled={!payment || submitting} onClick={() => void onPaymentContinue()}>{submitting ? t('sending') : t('continueToPay')} <ArrowRight size={17} /></button></div>}
   </div></div></section>;
 }
 
@@ -1080,10 +1089,10 @@ function PaymentOption({ method, selected, icon, label, onClick }: PaymentOption
   return <button className={`payment-option payment-${method} ${selected ? 'selected' : ''}`} type="button" onClick={onClick}><span className="payment-icon">{icon}</span><span>{label}</span><span className="payment-check">{selected ? <Check size={16} /> : <ChevronRight size={17} />}</span></button>;
 }
 
-type SettingsPanelProps = { language: Language; t: (key: string) => string; snowEnabled: boolean; musicEnabled: boolean; openFaq: number | null; setLanguage: (language: Language) => void; setSnowEnabled: (enabled: boolean) => void; setMusicEnabled: (enabled: boolean) => void; setOpenFaq: (index: number | null) => void; onClose: () => void; onSupport: () => void };
-function SettingsPanel({ onSupport, language, t, snowEnabled, musicEnabled, openFaq, setLanguage, setSnowEnabled, setMusicEnabled, setOpenFaq, onClose }: SettingsPanelProps) {
+type SettingsPanelProps = { currency: (typeof CURRENCIES)[number]; setCurrency: (value: (typeof CURRENCIES)[number]) => void; language: Language; t: (key: string) => string; snowEnabled: boolean; musicEnabled: boolean; openFaq: number | null; setLanguage: (language: Language) => void; setSnowEnabled: (enabled: boolean) => void; setMusicEnabled: (enabled: boolean) => void; setOpenFaq: (index: number | null) => void; onClose: () => void; onSupport: () => void };
+function SettingsPanel({ currency, setCurrency, onSupport, language, t, snowEnabled, musicEnabled, openFaq, setLanguage, setSnowEnabled, setMusicEnabled, setOpenFaq, onClose }: SettingsPanelProps) {
   const faqs = [{ q: t('faq1'), a: t('faq1a') }, { q: t('faq2'), a: t('faq2a') }, { q: t('faq3'), a: t('faq3a') }];
-  return <div className="overlay"><button className="overlay-backdrop" type="button" onClick={onClose} aria-label={t('close')} /><aside className="side-panel settings-panel"><div className="panel-header"><div><p className="eyebrow"><Settings size={14} /> {t('settings')}</p><h2>{t('settings')}</h2></div><button className="icon-button" type="button" onClick={onClose} aria-label={t('close')}><X size={18} /></button></div><div className="settings-content"><section className="settings-section"><h3><Languages size={16} /> {t('language')}</h3><div className="snow-host"><div className="language-options">{(['tj', 'ru', 'en'] as Language[]).map((item) => <button className={language === item ? 'active' : ''} type="button" key={item} onClick={() => setLanguage(item)}>{item === 'tj' ? 'Тоҷикӣ' : item === 'ru' ? 'Русский' : 'English'}{language === item && <Check size={15} />}</button>)}</div>{snowEnabled && <SnowCap depth={9} radius={13} />}</div></section><section className="settings-section"><h3><Sparkles size={16} /> {t('effects')}</h3><SettingToggle icon={<Snowflake size={18} />} label={t('snow')} hint={t('snowHint')} value={snowEnabled} onChange={() => setSnowEnabled(!snowEnabled)} /><SettingToggle icon={<Music2 size={18} />} label={t('music')} hint={HAS_LICENSED_AUDIO ? t('musicHint') : t('musicReady')} value={musicEnabled} onChange={() => setMusicEnabled(!musicEnabled)} /></section><section className="settings-section"><h3><CircleHelp size={16} /> {t('faq')}</h3>{faqs.map((faq, index) => <div className={`faq-row ${openFaq === index ? 'open' : ''}`} key={faq.q}><button type="button" onClick={() => setOpenFaq(openFaq === index ? null : index)}><span>{faq.q}</span><ChevronDown size={16} /></button>{openFaq === index && <p>{faq.a}</p>}</div>)}</section><section className="settings-links"><button className="settings-support" type="button" onClick={onSupport}><Headphones size={16} /> {t('support')}</button><a href={REVIEWS_LINK} target="_blank" rel="noreferrer"><MessageCircle size={16} /> {t('reviews')}</a><a href={RULES_LINK} target="_blank" rel="noreferrer"><ShieldCheck size={16} /> {t('productDetails')}</a></section></div></aside></div>;
+  return <div className="overlay"><button className="overlay-backdrop" type="button" onClick={onClose} aria-label={t('close')} /><aside className="side-panel settings-panel"><div className="panel-header"><div><p className="eyebrow"><Settings size={14} /> {t('settings')}</p><h2>{t('settings')}</h2></div><button className="icon-button" type="button" onClick={onClose} aria-label={t('close')}><X size={18} /></button></div><div className="settings-content"><section className="settings-section"><h3><Languages size={16} /> {t('language')}</h3><div className="snow-host"><div className="language-options">{(['tj', 'ru', 'en'] as Language[]).map((item) => <button className={language === item ? 'active' : ''} type="button" key={item} onClick={() => setLanguage(item)}>{item === 'tj' ? 'Тоҷикӣ' : item === 'ru' ? 'Русский' : 'English'}{language === item && <Check size={15} />}</button>)}</div>{snowEnabled && <SnowCap depth={9} radius={13} />}</div></section><section className="settings-section"><h3><WalletCards size={16} /> {t('currencyTitle')}</h3><div className="language-options">{CURRENCIES.map((item) => <button className={currency === item ? 'active' : ''} type="button" key={item} onClick={() => setCurrency(item)}>{item}{currency === item && <Check size={15} />}</button>)}</div></section><section className="settings-section"><h3><Sparkles size={16} /> {t('effects')}</h3><SettingToggle icon={<Snowflake size={18} />} label={t('snow')} hint={t('snowHint')} value={snowEnabled} onChange={() => setSnowEnabled(!snowEnabled)} /><SettingToggle icon={<Music2 size={18} />} label={t('music')} hint={HAS_LICENSED_AUDIO ? t('musicHint') : t('musicReady')} value={musicEnabled} onChange={() => setMusicEnabled(!musicEnabled)} /></section><section className="settings-section"><h3><CircleHelp size={16} /> {t('faq')}</h3>{faqs.map((faq, index) => <div className={`faq-row ${openFaq === index ? 'open' : ''}`} key={faq.q}><button type="button" onClick={() => setOpenFaq(openFaq === index ? null : index)}><span>{faq.q}</span><ChevronDown size={16} /></button>{openFaq === index && <p>{faq.a}</p>}</div>)}</section><section className="settings-links"><button className="settings-support" type="button" onClick={onSupport}><Headphones size={16} /> {t('support')}</button><a href={REVIEWS_LINK} target="_blank" rel="noreferrer"><MessageCircle size={16} /> {t('reviews')}</a><a href={RULES_LINK} target="_blank" rel="noreferrer"><ShieldCheck size={16} /> {t('productDetails')}</a></section></div></aside></div>;
 }
 
 type SettingToggleProps = { icon: ReactNode; label: string; hint: string; value: boolean; onChange: () => void };

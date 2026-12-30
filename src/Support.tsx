@@ -1,3 +1,4 @@
+import { showPrice } from './catalog';
 import SnowCap from './SnowCap';
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronLeft, Headset, ImagePlus, MessageCircle, Send, Sparkles, X } from 'lucide-react';
@@ -215,7 +216,7 @@ export default function SupportPanel({ snow, api, initData, language, orderId, i
             {orders.map((order, index) => (
               <article className="support-order" key={order.order_id} style={{ animationDelay: `${index * 70}ms` }}>
                 <div><strong>{order.order_id}</strong><span className={`support-status ${order.status}`}>{statusName(order.status)}</span></div>
-                <p>{order.package_name} · {order.price} TJS</p>
+                <p>{order.package_name} · {showPrice(Number(order.price) || 0)}</p>
                 <button type="button" onClick={() => openChat(order)}>{tx.problem}</button>
               </article>
             ))}
