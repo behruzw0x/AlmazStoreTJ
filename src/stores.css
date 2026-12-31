@@ -88,12 +88,3 @@ body:not(.app-revealed) .store-tile { animation-play-state: paused; }
 .guide-step ul { width: 100%; margin: 0; padding-left: 18px; color: var(--muted); font-size: 12px; line-height: 1.6; }
 .guide-steps { min-height: 0; }
 .guide-step { flex-shrink: 0; }
-
-
-/* New Year campaign countdown and highlighted campaign stores. */
-.newyear-promo-banner { display:flex; flex-direction:column; align-items:center; gap:5px; width:min(560px,100%); margin:0 auto 5px; padding:13px 16px; border:1px solid rgba(255,72,72,.55); border-radius:18px; background:linear-gradient(115deg,rgba(100,12,22,.92),rgba(44,12,30,.92)); color:#fff; text-align:center; box-shadow:0 8px 28px rgba(255,35,55,.18), inset 0 1px 0 rgba(255,255,255,.1); }
-.newyear-promo-banner strong { color:#ff7777; font-size:clamp(17px,4.5vw,22px); font-weight:950; letter-spacing:.04em; text-shadow:0 0 16px rgba(255,60,60,.45); }
-.newyear-promo-banner span { font-size:13px; color:#ffe7e7; }
-.newyear-promo-banner b { color:#fff; font-variant-numeric:tabular-nums; font-size:18px; letter-spacing:.08em; }
-.newyear-promo-banner small { color:#ffc1c1; font-size:11px; font-weight:750; }
-.campaign-price { color:#ff555f !important; text-shadow:0 0 12px rgba(255,65,80,.2); }

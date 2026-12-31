@@ -615,21 +615,6 @@ function App() {
     };
   }, []);
 
-  // Refresh the visible catalog at the exact end of the Dushanbe campaign.
-  // The Worker is authoritative too, so orders are repriced server-side even
-  // if a browser timer is delayed while the app is in the background.
-  useEffect(() => {
-    const restoreAt = Date.parse('2027-01-01T00:00:00+05:00');
-    const refreshCatalog = () => {
-      void fetchCatalog().then((payload) => {
-        if (payload) applyCatalog(payload);
-      });
-    };
-    const delay = Math.max(0, restoreAt - Date.now());
-    const timeout = window.setTimeout(refreshCatalog, delay);
-    return () => window.clearTimeout(timeout);
-  }, []);
-
   useEffect(() => {
     const app = getTelegramApp();
     app?.ready();
@@ -1042,7 +1027,7 @@ const totalLabel = showPrice(effectiveTotal);
   const packSections = category === 'packs'
     ? PACK_GROUPS.map((group) => ({ group, items: currentCategoryProducts.filter((product) => packGroupOf(product) === group) })).filter((section) => section.items.length > 0)
     : [];
-  const renderCard = (product: Product) => <ProductCard key={product.key} product={product} language={language} t={t} quantity={selection[product.key] ?? 0} onSelect={setSelectionForProduct} promoActive={Date.now() < Date.parse('2027-01-01T00:00:00+05:00') && (product.store === 'freefire' || product.store === 'telegram')} />;
+  const renderCard = (product: Product) => <ProductCard key={product.key} product={product} language={language} t={t} quantity={selection[product.key] ?? 0} onSelect={setSelectionForProduct} />;
 
   const navIndex = supportOpen ? 2 : settingsOpen ? 3 : ordersOpen ? 1 : screen === 'catalog' ? 0 : -1;
 
@@ -1131,16 +1116,16 @@ const totalLabel = showPrice(effectiveTotal);
   );
 }
 
-type ProductCardProps = { product: Product; language: Language; t: (key: string) => string; quantity: number; onSelect: (key: string, quantity: number) => void; promoActive?: boolean };
+type ProductCardProps = { product: Product; language: Language; t: (key: string) => string; quantity: number; onSelect: (key: string, quantity: number) => void };
 
-function ProductCard({ product, language, t, quantity, onSelect, promoActive = false }: ProductCardProps) {
+function ProductCard({ product, language, t, quantity, onSelect }: ProductCardProps) {
   const selected = quantity > 0;
   const limit = maxQuantity(product);
   const display = priceDisplay(product, quantity || 1);
   return <article className={`product-card ${selected ? 'selected' : ''}`}>
     <button className="product-main" type="button" onClick={() => onSelect(product.key, selected ? 0 : 1)} aria-pressed={selected}>
       <div className="product-visual"><img src={resolveImage(product.image)} alt="" /><span className="product-tag"><CategoryIcon category={product.category} size={12} /></span>{product.key === 'd341' && <span className="popular-tag">{t('popular')}</span>}{display.percent !== null && <span className="discount-tag" title={t('savings')}>−{formatPercent(display.percent)}%</span>}</div>
-      <div className="product-info"><h3>{product.name[language]}</h3><p>{product.description[language]}</p>{display.original !== null && <span className="price-compare">{showPrice(display.original)}</span>}<strong className={`${display.original !== null ? 'price-sale' : ''} ${promoActive ? 'campaign-price' : ''}`}>{showPrice(display.price)}</strong></div>
+      <div className="product-info"><h3>{product.name[language]}</h3><p>{product.description[language]}</p>{display.original !== null && <span className="price-compare">{showPrice(display.original)}</span>}<strong className={display.original !== null ? 'price-sale' : ''}>{showPrice(display.price)}</strong></div>
       <span className={`select-mark ${selected ? 'checked' : ''}`}>{selected ? <Check size={15} /> : <PlusIcon />}</span>
     </button>
     {selected && limit > 1 && <div className="quantity-control" aria-label={`${product.name[language]} ${t('quantity')}`}><button type="button" onClick={() => onSelect(product.key, quantity - 1)} aria-label="Decrease quantity">−</button><span>{quantity}</span><button type="button" disabled={quantity >= limit} onClick={() => onSelect(product.key, quantity + 1)} aria-label="Increase quantity">+</button></div>}

@@ -1,5 +1,5 @@
 import { ArrowRight, BookOpen, Sparkles, X, ShieldCheck, CreditCard, Gamepad2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { assetUrl } from './assets';
 import SnowCap from './SnowCap';
 import { STORES, STORE_LABELS } from './catalog';
@@ -7,24 +7,10 @@ import type { StoreId } from './catalog';
 
 type Props = { t: (key: string) => string; onSelect: (store: StoreId) => void; language: 'tj' | 'ru' | 'en'; onAgent: () => void; snow: boolean };
 
-const CAMPAIGN_END = new Date('2027-01-01T00:00:00+05:00').getTime();
-const CAMPAIGN_STORES: StoreId[] = ['freefire', 'telegram'];
 const SUBTITLE: Record<StoreId, string> = { freefire: 'storeFreefireSub', pubg: 'storePubgSub', bloodstrike: 'storeBloodStrikeSub', oxide: 'storeOxideSub', wuwa: 'storeWuwaSub', telegram: 'storeTelegramSub' };
 
 export default function StoreMenu({ t, onSelect, language, onAgent, snow }: Props) {
   const [guideOpen, setGuideOpen] = useState(false);
-  const [remaining, setRemaining] = useState(() => Math.max(0, CAMPAIGN_END - Date.now()));
-  useEffect(() => {
-    const update = () => setRemaining(Math.max(0, CAMPAIGN_END - Date.now()));
-    update();
-    const timer = window.setInterval(update, 1000);
-    return () => window.clearInterval(timer);
-  }, []);
-  const totalSeconds = Math.floor(remaining / 1000);
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-  const clock = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
   const guide = {
     tj: { title: 'Чӣ тавр фармоиш додан', steps: [['Мағоза ва бастаро интихоб кунед', 'Аввал яке аз шаш мағозаро кушоед, баъд маҳсулот ё бастаи лозимаро интихоб намоед.'], ['Маълумоти қабулкунандаро ворид кунед', 'UID ё маълумоти қабулкунандаро бодиққат нависед. Мо ҳеҷ вақт логин ва пароли аккаунтатонро намепурсем.'], ['Усули пардохтро интихоб кунед', 'Яке аз усулҳои дастрасро интихоб кунед ва ба қадами пардохт гузаред.'], ['Пардохт кунед ва чекро фиристед', 'Маблағи дақиқро пардохт карда, акси чекро ба чати бот фиристед.'] ] },
     ru: { title: 'Как оформить заказ', steps: [['Выберите магазин и пакет', 'Откройте один из шести магазинов и выберите нужный товар или пакет.'], ['Введите данные получателя', 'Внимательно укажите UID или данные получателя. Мы никогда не просим логин и пароль от аккаунта.'], ['Выберите способ оплаты', 'Выберите один из доступных способов и перейдите к оплате.'], ['Оплатите и отправьте чек', 'Переведите точную сумму и отправьте фото чека в чат бота.'] ] },
@@ -54,12 +40,8 @@ export default function StoreMenu({ t, onSelect, language, onAgent, snow }: Prop
         </button>
         {snow && <SnowCap depth={8} radius={18} />}</div>
       </div>
-      <div className="newyear-promo-banner" role="status" aria-live="off">
-        <strong>🔥 ТАХФИФИ КАЛОН!</strong>
-        <span>⏳ То анҷоми акция: <b>{clock}</b></span>
-      </div>
       <p className="eyebrow">{t('chooseStore')}</p>
-      {[...CAMPAIGN_STORES, ...STORES.filter((item) => !CAMPAIGN_STORES.includes(item))].map((store, index) => (
+      {STORES.map((store, index) => (
         <div className="snow-host store-slot" key={store}>
         <button type="button" className={`store-tile tile-${store}`}
           style={{ animationDelay: `${index * 90}ms` }} onClick={() => onSelect(store)}>
