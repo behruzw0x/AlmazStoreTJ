@@ -86,3 +86,22 @@ body:not(.app-revealed) .store-tile { animation-play-state: paused; }
 .guide-step ul { width: 100%; margin: 0; padding-left: 18px; color: var(--muted); font-size: 12px; line-height: 1.6; }
 .guide-steps { min-height: 0; }
 .guide-step { flex-shrink: 0; }
+
+/* Баннери солинавӣ бо искраҳо */
+.ny-banner { position: relative; display: flex; align-items: center; justify-content: center; min-height: 82px; padding: 16px 46px 12px; overflow: hidden; border: 1.5px solid #e6b450; border-radius: 25px; background: radial-gradient(ellipse at 50% 35%, rgba(116,58,78,.55), transparent 68%), linear-gradient(112deg, #151d3d, #101a37); text-align: center; animation: ny-glow 2.8s ease-in-out infinite; }
+.ny-banner p { position: relative; z-index: 1; margin: 0; color: #fff; font-size: clamp(14px, 4.2vw, 20px); line-height: 1.45; }
+.ny-banner strong { display: block; font-weight: 500; font-size: 1.14em; color: #ffcf5c; background: linear-gradient(100deg, #ffcf5c 40%, #fff6d6 50%, #ffcf5c 60%) 0 0 / 250% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: ny-shine 3.2s linear infinite; }
+.ny-star { position: absolute; width: 30px; height: 30px; background: #ffcf5c; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation: ny-twinkle 1.8s ease-in-out infinite; }
+.ny-star-left { left: 15px; top: 29px; }
+.ny-star-left-small { left: 39px; top: 18px; width: 13px; height: 13px; animation-delay: .6s; }
+.ny-star-right { right: 15px; top: 29px; animation-delay: .9s; }
+.ny-star-right-small { right: 39px; bottom: 11px; width: 13px; height: 13px; animation-delay: 1.3s; }
+.ny-sparks { position: absolute; inset: 0; pointer-events: none; }
+.ny-sparks b { position: absolute; bottom: -6px; width: 4px; height: 4px; border-radius: 50%; background: #fff1bd; box-shadow: 0 0 6px 2px rgba(255,184,60,.85); opacity: 0; animation: ny-spark linear infinite; }
+.ny-sparks b:nth-child(3n) { width: 2.5px; height: 2.5px; }
+@keyframes ny-spark { 0% { transform: translate(0, 0) scale(1); opacity: 0; } 12% { opacity: 1; } 60% { opacity: .85; } 100% { transform: translate(var(--drift), -84px) scale(.3); opacity: 0; } }
+@keyframes ny-twinkle { 0%, 100% { transform: scale(1) rotate(0); opacity: 1; } 50% { transform: scale(.62) rotate(20deg); opacity: .6; } }
+@keyframes ny-glow { 0%, 100% { box-shadow: 0 0 10px rgba(230,180,80,.28); } 50% { box-shadow: 0 0 22px rgba(255,196,80,.55); } }
+@keyframes ny-shine { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+@media (max-width: 430px) { .ny-banner { border-radius: 21px; } }
+@media (prefers-reduced-motion: reduce) { .ny-banner, .ny-banner strong, .ny-star { animation: none; } .ny-sparks { display: none; } }
