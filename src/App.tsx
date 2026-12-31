@@ -907,6 +907,30 @@ const totalLabel = showPrice(effectiveTotal);
     onDone();
   };
 
+  // Садои кӯтоҳи «фармоиш қабул шуд»: ду нота, бе файли иловагӣ
+  const soundRef = useRef<AudioContext | null>(null);
+  const unlockSound = (): void => {
+    try {
+      soundRef.current ??= new AudioContext();
+      void soundRef.current.resume();
+    } catch { /* садо дастгирӣ намешавад */ }
+  };
+  const playOrderSound = (): void => {
+    const ctx = soundRef.current;
+    if (!ctx) return;
+    [[880, 0], [1318.5, 0.12]].forEach(([frequency, delay]) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const start = ctx.currentTime + delay;
+      osc.frequency.value = frequency;
+      gain.gain.setValueAtTime(0.25, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.35);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.35);
+    });
+  };
+
   const continueFromPayment = async (): Promise<void> => {
     if (submitting) return;
     if (!payment) {
@@ -919,6 +943,7 @@ const totalLabel = showPrice(effectiveTotal);
     }
     setError('');
     setSubmitting(true);
+    unlockSound();
     const recipient = isTelegram ? normalizeUsername(uid) : uid.trim();
     try {
       const app = getTelegramApp();
@@ -983,6 +1008,7 @@ const totalLabel = showPrice(effectiveTotal);
       const nextRecents = addRecent(recents[store], recipient);
       setRecents((current) => ({ ...current, [store]: nextRecents }));
       saveRecents(store, nextRecents);
+      playOrderSound();
       showChatPopup(t('createdTitle'), t('createdText'), () => {
         resetOrder();
         openBotChat();
