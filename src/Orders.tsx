@@ -1,26 +1,26 @@
 import { showPrice } from './catalog';
 import SnowCap from './SnowCap';
 import { useEffect, useRef, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, Clock3, Copy, Download, Package, RefreshCw, WifiOff, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Clock3, Copy, Package, RefreshCw, WifiOff, X } from 'lucide-react';
 import { formatDateTime } from './time';
 import './orders.css';
 
 type Lang = 'tj' | 'ru' | 'en';
-export type OrderView = { id: string; uid: string; pkgName: string; price: string; status: string; date: string; store?: string; nickname?: string; payment?: string };
+export type OrderView = { id: string; uid: string; pkgName: string; price: string; status: string; date: string; store?: string; nickname?: string; payment?: string; items?: { key: string; qty: number }[]; server?: string };
 export type OrderStats = { spent: number; total: number; completed: number; rejected: number };
 
 const TEXT = {
-  tj: { spent: 'Харид шудааст', totalOrders: 'Фармоишҳо', accepted: 'Қабул шуд', rejected: 'Рад шуд', orders: 'Фармоишҳо', empty: 'Фармоишҳои шумо дар ин ҷо пайдо мешаванд', receipt: 'Чеки фармоиш', nick: 'Ник дар FF', userName: 'Номи корбар', uid: 'UID', recipient: 'Қабулкунанда', pack: 'Баста', time: 'Вақт', pay: 'Пардохт', total: 'Ҳамагӣ', other: 'Бонки дигар',
+  tj: { repeat: 'Такрор', spent: 'Харид шудааст', totalOrders: 'Фармоишҳо', accepted: 'Қабул шуд', rejected: 'Рад шуд', orders: 'Фармоишҳо', empty: 'Фармоишҳои шумо дар ин ҷо пайдо мешаванд', receipt: 'Чеки фармоиш', nick: 'Ник дар FF', userName: 'Номи корбар', uid: 'UID', recipient: 'Қабулкунанда', pack: 'Баста', time: 'Вақт', pay: 'Пардохт', total: 'Ҳамагӣ', other: 'Бонки дигар',
     title: { pending: 'Фармоиш фиристода шуд', processing: 'Фармоиш иҷро мешавад', completed: 'Фармоиш иҷро шуд', rejected: 'Фармоиш рад шуд' },
     hint: { pending: 'Пардохт санҷида мешавад, одатан 1-5 дақиқа', processing: 'Каме сабр кунед', completed: 'Бомуваффақият иҷро шуд', rejected: 'Барои сабабаш ба пуштибонӣ нависед' },
     status: { pending: 'Дар интизорӣ', processing: 'Дар ҳоли иҷро', completed: 'Иҷро шуд', rejected: 'Рад шуд' },
     steps: ['Фиристода шуд', 'Санҷиши пардохт', 'Иҷро'], stamp: 'ИҶРО ШУД', again: 'Фармоиши нав', save: 'Захираи чек', problem: 'Мушкил дорам', saved: 'Чек ба чати бот фиристода шуд', fail: 'Фиристода нашуд', copied: 'Нусха шуд', more: 'Муфассал', updating: 'Навсозӣ…', unknown: 'Номаълум', offline: 'Пайвастшавӣ нест. Аз нав кӯшиш мешавад…' },
-  ru: { spent: 'Покупок на сумму', totalOrders: 'Заказы', accepted: 'Принято', rejected: 'Отклонено', orders: 'Заказы', empty: 'Здесь появятся ваши заказы', receipt: 'Чек заказа', nick: 'Ник в FF', userName: 'Имя пользователя', uid: 'UID', recipient: 'Получатель', pack: 'Пакет', time: 'Время', pay: 'Оплата', total: 'Итого', other: 'Другой банк',
+  ru: { repeat: 'Повторить', spent: 'Покупок на сумму', totalOrders: 'Заказы', accepted: 'Принято', rejected: 'Отклонено', orders: 'Заказы', empty: 'Здесь появятся ваши заказы', receipt: 'Чек заказа', nick: 'Ник в FF', userName: 'Имя пользователя', uid: 'UID', recipient: 'Получатель', pack: 'Пакет', time: 'Время', pay: 'Оплата', total: 'Итого', other: 'Другой банк',
     title: { pending: 'Заказ отправлен', processing: 'Заказ выполняется', completed: 'Заказ выполнен', rejected: 'Заказ отклонён' },
     hint: { pending: 'Проверяем оплату, обычно 1-5 минут', processing: 'Немного подождите', completed: 'Успешно выполнен', rejected: 'Напишите в поддержку, чтобы узнать причину' },
     status: { pending: 'Ожидает', processing: 'Выполняется', completed: 'Выполнен', rejected: 'Отклонён' },
     steps: ['Отправлен', 'Проверка оплаты', 'Выполнение'], stamp: 'ВЫПОЛНЕН', again: 'Новый заказ', save: 'Сохранить чек', problem: 'Есть проблема', saved: 'Чек отправлен в чат бота', fail: 'Не отправлено', copied: 'Скопировано', more: 'Подробнее', updating: 'Обновление…', unknown: 'Неизвестно', offline: 'Нет соединения. Пробуем снова…' },
-  en: { spent: 'Total purchased', totalOrders: 'Orders', accepted: 'Completed', rejected: 'Rejected', orders: 'Orders', empty: 'Your orders will appear here', receipt: 'Order receipt', nick: 'FF nickname', userName: 'User name', uid: 'UID', recipient: 'Recipient', pack: 'Package', time: 'Time', pay: 'Payment', total: 'Total', other: 'Other bank',
+  en: { repeat: 'Repeat', spent: 'Total purchased', totalOrders: 'Orders', accepted: 'Completed', rejected: 'Rejected', orders: 'Orders', empty: 'Your orders will appear here', receipt: 'Order receipt', nick: 'FF nickname', userName: 'User name', uid: 'UID', recipient: 'Recipient', pack: 'Package', time: 'Time', pay: 'Payment', total: 'Total', other: 'Other bank',
     title: { pending: 'Order submitted', processing: 'Order in progress', completed: 'Order completed', rejected: 'Order rejected' },
     hint: { pending: 'Checking your payment, usually 1-5 minutes', processing: 'Please wait a moment', completed: 'Successfully completed', rejected: 'Contact support to learn why' },
     status: { pending: 'Pending', processing: 'Processing', completed: 'Completed', rejected: 'Rejected' },
@@ -46,29 +46,25 @@ function rowsOf(order: OrderView, tx: Tx): [string, string][] {
 const confirmed = new Set<string>();
 const isOpen = (value: string) => ['pending', 'processing'].includes(statusOf(value));
 
-// Чекро дар шаблони бренд мекашем, то бот онро ба чати муштарӣ фиристад
-declare global {
-  interface Window { drawReceiptCard: (canvas: HTMLCanvasElement, data: Record<string, string>) => Promise<HTMLCanvasElement> }
+function parseItems(raw: unknown): { items?: { key: string; qty: number }[]; server?: string } {
+  try {
+    const list: unknown = JSON.parse(String(raw || ''));
+    if (!Array.isArray(list) || !list.length) return {};
+    return { items: list.map((item) => ({ key: String(item.key), qty: Number(item.qty) || 1 })), server: String(list[0]?.server || '') };
+  } catch {
+    return {};
+  }
 }
 
-async function drawReceipt(order: OrderView): Promise<string> {
-  const canvas = await window.drawReceiptCard(document.createElement('canvas'), {
-    id: order.id, pkg: order.pkgName, price: order.price, recipient: order.uid,
-    name: order.nickname || (order.store === 'telegram' ? order.uid : ''), date: formatDateTime(order.date),
-  });
-  return canvas.toDataURL('image/png');
-}
+type Props = { snow: boolean; api: string; initData: string; language: Lang; orders: OrderView[]; focusId: string | null; onClose: () => void; onNewOrder: () => void; onProblem: (orderId: string) => void; onSync: (orders: OrderView[]) => void; onRepeat: (orderId: string) => void; stats?: OrderStats; onStats?: (stats: OrderStats) => void };
 
-type Props = { snow: boolean; api: string; initData: string; language: Lang; orders: OrderView[]; focusId: string | null; onClose: () => void; onNewOrder: () => void; onProblem: (orderId: string) => void; onSync: (orders: OrderView[]) => void; stats?: OrderStats; onStats?: (stats: OrderStats) => void };
-
-export default function OrdersPanel({ snow, api, initData, language, orders, focusId, onClose, onNewOrder, onProblem, onSync, stats, onStats }: Props) {
+export default function OrdersPanel({ snow, api, initData, language, orders, focusId, onClose, onNewOrder, onProblem, onSync, onRepeat, stats, onStats }: Props) {
   const tx = TEXT[language] ?? TEXT.tj;
   const [sync, setSync] = useState<'loading' | 'ok' | 'offline'>(initData ? 'loading' : 'ok');
   const syncRef = useRef(onSync);
   syncRef.current = onSync;
   const [selectedId, setSelectedId] = useState<string | null>(focusId);
   const [note, setNote] = useState('');
-  const [saving, setSaving] = useState(false);
 
   useEffect(() => setSelectedId(focusId), [focusId]);
 
@@ -95,6 +91,7 @@ export default function OrdersPanel({ snow, api, initData, language, orders, foc
         id: String(o.order_id || ''), uid: String(o.uid || ''), pkgName: String(o.package_name || ''), price: `${o.price} TJS`,
         status: String(o.status || 'pending'), date: String(o.created_at || ''), store: ['telegram', 'pubg', 'bloodstrike', 'oxide', 'wuwa'].includes(String(o.service_type)) ? String(o.service_type) : 'freefire',
         nickname: String(o.nickname || ''), payment: String(o.payment || ''),
+        ...parseItems(o.items_json),
       }));
       fresh.forEach((o) => confirmed.add(o.id));
       syncRef.current(fresh);
@@ -122,20 +119,6 @@ export default function OrdersPanel({ snow, api, initData, language, orders, foc
 
   const flash = (message: string) => { setNote(message); window.setTimeout(() => setNote(''), 2500); };
   const copy = (id: string) => { void navigator.clipboard?.writeText(id).then(() => flash(tx.copied)).catch(() => undefined); };
-
-  const save = async (order: OrderView) => {
-    if (saving) return;
-    setSaving(true);
-    try {
-      const res = await fetch(`${api}/receipt/send`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData, orderId: order.id, image: await drawReceipt(order) }) });
-      const data = await res.json();
-      flash(data?.success ? tx.saved : tx.fail);
-    } catch {
-      flash(tx.fail);
-    } finally {
-      setSaving(false);
-    }
-  };
 
   const status = selected ? statusOf(selected.status) : 'pending';
   const stage = status === 'completed' ? 3 : status === 'processing' ? 2 : 1;
@@ -208,7 +191,7 @@ export default function OrdersPanel({ snow, api, initData, language, orders, foc
             {note && <p className="receipt-note">{note}</p>}
             <button className="receipt-main" type="button" onClick={onNewOrder}>{tx.again}</button>
             <div className="receipt-actions">
-              {status === 'completed' && !stale(selected) && <button type="button" onClick={() => void save(selected)} disabled={saving || !initData}><Download size={15} /> {tx.save}</button>}
+              {status === 'completed' && !stale(selected) && selected.items && <button type="button" onClick={() => onRepeat(selected.id)}><RefreshCw size={15} /> {tx.repeat}</button>}
               <button type="button" onClick={() => onProblem(selected.id)}>{tx.problem}</button>
             </div>
           </div>

@@ -9,7 +9,18 @@ function readUser(): TelegramUser | undefined {
   return app?.initDataUnsafe?.user;
 }
 
-export default function UserBadge({ onClick, admin, adminLabel }: { onClick: () => void; admin: boolean; adminLabel: string }) {
+const GREETINGS = {
+  tj: ['Шаб ба хайр', 'Субҳ ба хайр', 'Рӯз ба хайр', 'Шом ба хайр'],
+  ru: ['Доброй ночи', 'Доброе утро', 'Добрый день', 'Добрый вечер'],
+  en: ['Good night', 'Good morning', 'Good afternoon', 'Good evening'],
+};
+
+function greeting(language: keyof typeof GREETINGS): string {
+  const hour = new Date().getHours();
+  return GREETINGS[language][hour < 5 || hour >= 22 ? 0 : hour < 11 ? 1 : hour < 17 ? 2 : 3];
+}
+
+export default function UserBadge({ onClick, admin, adminLabel, language }: { onClick: () => void; admin: boolean; adminLabel: string; language: 'tj' | 'ru' | 'en' }) {
   const [user] = useState(readUser);
   const [photoFailed, setPhotoFailed] = useState(false);
   const name = [user?.first_name, user?.last_name].filter(Boolean).join(' ') || 'AlmazStoreTJ';
@@ -37,8 +48,8 @@ export default function UserBadge({ onClick, admin, adminLabel }: { onClick: () 
         )}
       </span>
       <span className="user-text">
-        <strong>{name}</strong>
-        {user?.id ? <small>ID: {user.id}</small> : null}
+        <strong>{greeting(language)},</strong>
+        <small>{name}</small>
       </span>
       {admin && <ChevronRight className="user-badge-open" size={15} />}
     </button>

@@ -7,6 +7,7 @@ import ReviewModal from './ReviewModal';
 import type { OrderView, OrderStats } from './Orders';
 import './orders.css';
 import SupportPanel, { useUnreadSupport } from './Support';
+import SubscribeGate from './SubscribeGate';
 import UserBadge from './UserBadge';
 import StoreMenu from './StoreMenu';
 import './stores.css';
@@ -90,6 +91,8 @@ type StoredOrder = {
   store?: StoreId;
   nickname?: string;
   payment?: string;
+  items?: { key: string; qty: number }[];
+  server?: string;
 };
 
 type TelegramWebApp = {
@@ -489,7 +492,9 @@ function App() {
   const [payment, setPayment] = useState<PaymentMethod | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [ordersOpen, setOrdersOpen] = useState(false);
+  const [ordersOpen, setOrdersOpen] = useState(() => new URLSearchParams(window.location.search).get('tgWebAppStartParam') === 'orders'
+    || getTelegramApp()?.initDataUnsafe?.start_param === 'orders');
+  const [needSubscribe, setNeedSubscribe] = useState(false);
   const [orders, setOrders] = useState<StoredOrder[]>(readOrders);
   const [orderStats, setOrderStats] = useState<OrderStats | undefined>(undefined);
   const [supportInitialView, setSupportInitialView] = useState<'home' | 'agent'>('home');
@@ -631,6 +636,13 @@ function App() {
           setAuthStatus('ready');
           // The server decides who the administrator is; every admin request is verified again there.
           setIsAdmin(result['is_admin'] === true);
+          setNeedSubscribe(result['subscribed'] === false);
+          // Забони дар бот интихобшуда; интихоби дастии апп то ивази забони бот мемонад
+          const botLang = result['lang'];
+          if ((botLang === 'tj' || botLang === 'ru' || botLang === 'en') && botLang !== getStored('almaz_bot_lang', '')) {
+            setStored('almaz_bot_lang', botLang);
+            setLanguage(botLang);
+          }
         } else {
           setAuthStatus('failed');
         }
@@ -755,6 +767,75 @@ const totalLabel = showPrice(effectiveTotal);
     setScreen('catalog');
   };
 
+  const checkSubscription = async (): Promise<boolean> => {
+    try {
+      const response = await fetch(`${ASTJ_API}/auth`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData }) });
+      const result: unknown = await response.json();
+      const ok = isRecord(result) && result['success'] === true && result['subscribed'] !== false;
+      if (ok) setNeedSubscribe(false);
+      return ok;
+    } catch {
+      return false;
+    }
+  };
+
+  const quotePrice = async (price: number): Promise<number> => {
+    try {
+      const qRes = await fetch(`${ASTJ_API}/api/quote-price`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ price }),
+      });
+      const qData = await qRes.json().catch(() => null);
+      return qData?.ok && typeof qData.price === 'number' ? qData.price : price;
+    } catch {
+      return price;
+    }
+  };
+
+  // «Такрор»: ҳамон бастаҳо ва ҳамон қабулкунанда, рост ба интихоби пардохт
+  const repeatOrder = async (orderId: string): Promise<void> => {
+    const past = orders.find((item) => item.id === orderId);
+    if (!past?.items?.length) return;
+    const next = toStoreId(past.store);
+    const shelf = catalog.filter((product) => product.store === next);
+    const picked: Record<string, number> = {};
+    let stars: number | null = null;
+    for (const item of past.items) {
+      if (item.key === STAR_KEY && next === 'telegram' && isStarAmount(item.qty)) stars = item.qty;
+      else {
+        const product = shelf.find((entry) => entry.key === item.key);
+        if (!product) {
+          showToast(t('repeatGone'));
+          return;
+        }
+        picked[item.key] = Math.min(Math.max(1, item.qty), maxQuantity(product));
+      }
+    }
+    const lines = shelf.filter((product) => picked[product.key]).map((product) => ({ product, quantity: picked[product.key] }));
+    if (stars !== null) lines.unshift({ product: customStarsProduct(stars, starRate), quantity: 1 });
+    const recipient = next === 'telegram' ? normalizeUsername(past.uid) : past.uid;
+    const nickname = next === 'telegram' ? '' : past.nickname || '';
+    setOrdersOpen(false);
+    setFocusOrder(null);
+    setStore(next);
+    setSelectionByStore((current) => ({ ...current, [next]: picked }));
+    setRecipientByStore((current) => ({ ...current, [next]: recipient }));
+    setCustomStars(stars === null ? null : String(stars));
+    setUidNickname(nickname);
+    setUidVerifiedFor(nickname ? recipient : '');
+    setUidCheckError('');
+    setUidError('');
+    setError('');
+    setPayment(null);
+    if (next === 'wuwa') setServer(past.server || '');
+    setPayableTotal(await quotePrice(orderTotal(lines)));
+    setMenuOpen(false);
+    // Бе сервер пардохт намешавад
+    setScreen(next === 'wuwa' && !past.server ? 'uid' : 'payment');
+    window.scrollTo(0, 0);
+  };
+
   const continueFromCatalog = (): void => {
     if (isTelegram && customStars && !isStarAmount(Number(customStars))) {
       showToast(starError(language));
@@ -800,17 +881,7 @@ const totalLabel = showPrice(effectiveTotal);
 
     setUidError('');
     setError('');
-    try {
-      const qRes = await fetch(`${ASTJ_API}/api/quote-price`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ price: total }),
-      });
-      const qData = await qRes.json().catch(() => null);
-      setPayableTotal(qData?.ok && typeof qData.price === 'number' ? qData.price : total);
-    } catch {
-      setPayableTotal(total);
-    }
+    setPayableTotal(await quotePrice(total));
     setPayment(null);
     setScreen('payment');
   };
@@ -876,7 +947,9 @@ const totalLabel = showPrice(effectiveTotal);
       const result: unknown = await response.json().catch(() => null);
       if (!response.ok || !isRecord(result) || result['success'] !== true) {
         const code = isRecord(result) ? result['code'] : '';
-        if (code === 'price_mismatch') {
+        if (code === 'not_subscribed') {
+          setNeedSubscribe(true);
+        } else if (code === 'price_mismatch') {
           const fresh = await fetchCatalog();
           if (fresh) applyCatalog(fresh);
           setPayableTotal(null);
@@ -898,6 +971,8 @@ const totalLabel = showPrice(effectiveTotal);
         status: 'pending',
         date: new Date().toISOString(),
         store,
+        items: selectedItems.map(({ product, quantity }) => ({ key: product.key, qty: product.key === STAR_KEY ? Number(customStars) : quantity })),
+        ...(store === 'wuwa' ? { server } : {}),
         nickname: String(result['nickname'] || ''),
         payment,
       };
@@ -963,7 +1038,7 @@ const totalLabel = showPrice(effectiveTotal);
       {snowEnabled && <Snow above={ordersOpen || settingsOpen || supportOpen} />}
       <audio ref={audioRef} src={assetUrl('freefire-bg.mp3')} preload="auto" loop aria-hidden="true" />
       <header className="site-header">
-        <UserBadge admin={isAdmin} adminLabel={t('adminPanel')} onClick={() => { setOrdersOpen(false); setSettingsOpen(false); setSupportOpen(false); if (isAdmin) setAdminOpen(true); else { setMenuOpen(false); setScreen('catalog'); } }} />
+        <UserBadge language={language} admin={isAdmin} adminLabel={t('adminPanel')} onClick={() => { setOrdersOpen(false); setSettingsOpen(false); setSupportOpen(false); if (isAdmin) setAdminOpen(true); else { setMenuOpen(false); setScreen('catalog'); } }} />
         <div className="header-actions">
           {!menuOpen && <span className={`auth-status ${authStatus}`}><span className="status-dot" />{authStatus === 'ready' ? t('connected') : t('openInTelegram')}</span>}
           <select className="language-select" value={language} onChange={(event) => setLanguage(event.target.value as Language)} aria-label={t('language')}>
@@ -1030,11 +1105,12 @@ const totalLabel = showPrice(effectiveTotal);
 
       {hasSelection && !menuOpen && screen === 'catalog' && <div className="checkout-dock"><div><small>{t('orderSummary')}</small><strong>{selectedItems.length} · {totalLabel}</strong></div><button className="primary-button compact" type="button" onClick={continueFromCatalog}>{t('continue')} <ArrowRight size={16} /></button></div>}
 
-      {ordersOpen && <OrdersPanel snow={snowEnabled} api={ASTJ_API} initData={initData} language={language} orders={orders} stats={orderStats} onStats={setOrderStats} focusId={focusOrder} onClose={() => { setOrdersOpen(false); setFocusOrder(null); }} onNewOrder={() => { setOrdersOpen(false); setFocusOrder(null); setMenuOpen(false); resetOrder(); }} onProblem={(id) => { setSupportOrder(id); openSupport(); }} onSync={syncOrders} />}
+      {ordersOpen && <OrdersPanel snow={snowEnabled} api={ASTJ_API} initData={initData} language={language} orders={orders} stats={orderStats} onStats={setOrderStats} focusId={focusOrder} onClose={() => { setOrdersOpen(false); setFocusOrder(null); }} onNewOrder={() => { setOrdersOpen(false); setFocusOrder(null); setMenuOpen(false); resetOrder(); }} onProblem={(id) => { setSupportOrder(id); openSupport(); }} onSync={syncOrders} onRepeat={(id) => void repeatOrder(id)} />}
       {supportOpen && <SupportPanel snow={snowEnabled} api={ASTJ_API} initData={initData} language={language} orderId={supportOrder} initialView={supportInitialView} onClose={() => { setSupportOpen(false); setSupportOrder(null); }} />}
       {settingsOpen && <SettingsPanel currency={currency} setCurrency={setCurrency} onSupport={() => openSupport()} language={language} t={t} snowEnabled={snowEnabled} musicEnabled={musicEnabled} openFaq={openFaq} setLanguage={setLanguage} setSnowEnabled={setSnowEnabled} setMusicEnabled={setMusicEnabled} setOpenFaq={setOpenFaq} onClose={() => setSettingsOpen(false)} />}
       {adminOpen && isAdmin && <AdminPanel t={t} language={language} initData={initData} catalog={catalog} heroImages={heroImages} onCatalog={applyCatalog} onClose={() => setAdminOpen(false)} />}
       <ReviewModal api={ASTJ_API} initData={initData} t={t} paused={adminOpen || screen === 'payment'} />
+      {needSubscribe && <SubscribeGate language={language} onCheck={checkSubscription} />}
       {toast && <div className="toast" role="status">{toast}</div>}
     </div>
   );
@@ -1091,7 +1167,14 @@ function OrderScreen({ screen, store, recents, submitting, t, language, selected
   const step = screen === 'uid' ? 1 : 2;
   const isTelegram = store === 'telegram';
   const isBloodStrike = store === 'bloodstrike';
-  return <section className="order-screen"><div className="order-header"><button className="back-button" type="button" onClick={onBack}><ArrowLeft size={18} /> {t('back')}</button><span className="step-count">0{step} / 03</span></div><div className="order-layout"><div className="order-copy"><p className="eyebrow"><Sparkles size={14} /> {t('orderSummary')}</p><h1>{screen === 'uid' ? t(isTelegram ? 'tgUserTitle' : 'uidTitle') : t('paymentTitle')}</h1><p>{screen === 'uid' ? t(isTelegram ? 'tgUserHint' : store === 'pubg' ? 'pubgUidHint' : isBloodStrike ? 'bloodstrikeUidHint' : store === 'oxide' ? 'oxideUidHint' : store === 'wuwa' ? 'wuwaUidHint' : 'uidHint') : t('paymentHint')}</p><div className="order-summary-card"><div className="summary-label"><Clipboard size={15} /> {t('orderSummary')}</div>{selectedItems.map(({ product, quantity }) => <div className="summary-line" key={product.key}><span>{product.name[language]} × {quantity}</span><strong>{showPrice(lineTotal(product, quantity))}</strong></div>)}<div className="summary-total"><span>{t('total')}</span><strong>{totalLabel}</strong></div></div></div><div className="order-card">
+  return <section className="order-screen"><div className="order-header"><button className="back-button" type="button" onClick={onBack}><ArrowLeft size={18} /> {t('back')}</button><span className="step-count">0{step} / 03</span></div><div className="order-layout"><div className="order-copy"><p className="eyebrow"><Sparkles size={14} /> {t('orderSummary')}</p><h1>{screen === 'uid' ? t(isTelegram ? 'tgUserTitle' : 'uidTitle') : t('paymentTitle')}</h1><p>{screen === 'uid' ? t(isTelegram ? 'tgUserHint' : store === 'pubg' ? 'pubgUidHint' : isBloodStrike ? 'bloodstrikeUidHint' : store === 'oxide' ? 'oxideUidHint' : store === 'wuwa' ? 'wuwaUidHint' : 'uidHint') : t('paymentHint')}</p><div className="order-summary-card"><div className="summary-label"><Clipboard size={15} /> {t('orderSummary')}</div>{screen === 'payment' ? [
+    [t('rowService'), STORE_LABELS[store]],
+    [t('rowPack'), selectedItems.map(({ product, quantity }) => product.key === STAR_KEY ? product.name[language] : `${product.name[language]} × ${quantity}`).join(', ')],
+    [t('rowRecipient'), isTelegram ? `@${normalizeUsername(uid)}` : uid],
+    ...(store === 'wuwa' ? [[t('serverLabel'), server]] : []),
+    ...(!isTelegram && uidNickname ? [[t('rowNickname'), uidNickname]] : []),
+    [t('rowPrice'), showPrice(selectedItems.reduce((sum, { product, quantity }) => sum + lineTotal(product, quantity), 0))],
+  ].map(([label, value]) => <div className="summary-line summary-detail" key={label}><span>{label}</span><strong>{value}</strong></div>) : selectedItems.map(({ product, quantity }) => <div className="summary-line" key={product.key}><span>{product.name[language]} × {quantity}</span><strong>{showPrice(lineTotal(product, quantity))}</strong></div>)}<div className="summary-total"><span>{t('total')}</span><strong>{totalLabel}</strong></div></div></div><div className="order-card">
     {screen === 'uid' && <div className="form-stack"><label className="field-label" htmlFor="player-uid">{isTelegram ? t('tgUserLabel') : 'UID'}</label><div className={`input-wrap ${uidError ? 'has-error' : ''}`}>{isTelegram ? <AtSign size={18} /> : <UserRound size={18} />}{isTelegram ? <input id="player-uid" type="text" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={60} value={uid} onChange={(event) => setUid(event.target.value.replace(/\s/g, ''))} placeholder={t('tgUserPlaceholder')} autoFocus /> : <input id="player-uid" inputMode={store === 'oxide' ? 'text' : 'numeric'} autoCapitalize="characters" autoCorrect="off" spellCheck={false} maxLength={maxIdLength(store)} value={uid} onChange={(event) => setUid(cleanPlayerId(store, event.target.value))} placeholder={t('uidPlaceholder')} autoFocus />}</div>{uidError && <p className="field-error"><CircleAlert size={14} /> {uidError}</p>}{!isTelegram && uid.length > 0 && <div className="uid-check-box" style={{ border: `1px solid ${uidNickname ? 'rgba(34,197,94,.60)' : 'rgba(234,179,8,.65)'}`, background: uidNickname ? 'rgba(34,197,94,.10)' : 'rgba(234,179,8,.10)', color: uidNickname ? '#16a34a' : '#ca8a04', borderRadius: 12, padding: '11px 13px', fontSize: 13, lineHeight: 1.5 }} role="status" aria-live="polite">{uidChecking ? 'Санҷиши аккаунт...' : uidNickname ? <><Check size={16} /> Никнейм: <strong>{uidNickname}</strong></> : uidCheckError ? uidCheckError : isPlayerId(store, uid) ? 'Санҷиши аккаунт...' : t('uidRange').replace('{max}', String(maxIdLength(store)))}</div>}{store === 'wuwa' && <><span className="field-label">{t('serverLabel')}</span><div className="language-options">{WUWA_SERVERS.map((item) => <button className={server === item ? 'active' : ''} type="button" key={item} aria-pressed={server === item} onClick={() => setServer(item)}>{item}{server === item && <Check size={15} />}</button>)}</div></>}{recents.length > 0 && <div className="recent-recipients"><span>{t('recentRecipients')}</span><div>{recents.map((item) => <button type="button" key={item} className={uid === item ? 'active' : ''} onClick={() => setUid(item)}>{isTelegram ? `@${item}` : item}</button>)}</div></div>}<button className="primary-button full" type="button" disabled={isTelegram ? false : nicknameOptional(store) ? !isPlayerId(store, uid.trim()) || (store === 'wuwa' && !server) : uidChecking || !uidNickname || uidVerifiedFor !== uid.trim()} onClick={onUidContinue}>{uidChecking && !nicknameOptional(store) ? 'Санҷиши UID…' : t('continue')} <ArrowRight size={17} /></button></div>}
     {screen === 'payment' && <div className="form-stack"><PaymentOption method="alif" selected={payment === 'alif'} icon={<img src={assetUrl('products/payment-alif.webp')} alt="" />} label={t('payAlif')} onClick={() => onPaymentSelect('alif')} /><PaymentOption method="dc" selected={payment === 'dc'} icon={<img src={assetUrl('products/payment-dc.webp')} alt="" />} label={t('payDC')} onClick={() => onPaymentSelect('dc')} /><PaymentOption method="other" selected={payment === 'other'} icon={<Banknote size={22} />} label={t('payOther')} onClick={() => onPaymentSelect('other')} /><div className="payment-reminder"><Info size={16} /><span>{t('exactAmount')} <strong>{money(Number.parseFloat(exactTjs))} TJS</strong>{isConverted() && ` (≈ ${totalLabel})`}</span></div>{error && <p className="field-error"><CircleAlert size={14} /> {error}</p>}<button className="primary-button full" type="button" disabled={!payment || submitting} onClick={() => void onPaymentContinue()}>{submitting ? t('sending') : t('continueToPay')} <ArrowRight size={17} /></button></div>}
   </div></div></section>;

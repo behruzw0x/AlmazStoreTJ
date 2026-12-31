@@ -437,7 +437,18 @@ label.primary-button, label.ghost-button { cursor: pointer; }
 .santa-hat { position: absolute; top: -11px; right: -10px; width: 29px; height: 23px; transform: rotate(18deg); }
 .user-text { min-width: 0; }
 .brand-lockup.user-badge strong, .brand-lockup.user-badge small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: none; }
-.brand-lockup.user-badge small { letter-spacing: .04em; font-size: 11px; }
+.brand-lockup.user-badge small { letter-spacing: .02em; font-size: 13px; }
+
+.sub-gate { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 24px; background: rgba(7, 12, 28, .97); }
+.sub-gate > div { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 360px; padding: 26px 20px; text-align: center; color: #eef4ff; border: 1px solid rgba(128, 211, 255, .3); border-radius: 22px; background: linear-gradient(160deg, #14224a, #0d1530); }
+.sub-gate svg.sub-gate-icon { align-self: center; color: #5cc8ff; }
+.sub-gate h2 { margin: 0; font-size: 20px; }
+.sub-gate p { margin: 0; color: #aab8d6; font-size: 14px; line-height: 1.5; }
+.sub-gate .sub-gate-note { color: #ffcf6b; }
+.sub-gate .primary-button { justify-content: center; }
+.sub-gate-check { min-height: 46px; color: #eef4ff; font-weight: 700; border: 1px solid rgba(128, 211, 255, .45); border-radius: 14px; background: transparent; cursor: pointer; }
+.summary-detail span { flex: none; }
+.summary-detail strong { min-width: 0; text-align: right; overflow-wrap: anywhere; }
 
 /* Панели поён: ҳамеша намоён, бо чоркунҷаи лағжанда */
 .nav-pill { display: none; }
