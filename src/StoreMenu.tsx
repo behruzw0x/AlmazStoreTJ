@@ -57,7 +57,6 @@ export default function StoreMenu({ t, onSelect, language, onAgent, snow }: Prop
       <div className="newyear-promo-banner" role="status" aria-live="off">
         <strong>🔥 ТАХФИФИ КАЛОН!</strong>
         <span>⏳ То анҷоми акция: <b>{clock}</b></span>
-        <small>Аксияро аз даст надиҳед! 😁</small>
       </div>
       <p className="eyebrow">{t('chooseStore')}</p>
       {[...CAMPAIGN_STORES, ...STORES.filter((item) => !CAMPAIGN_STORES.includes(item))].map((store, index) => (
