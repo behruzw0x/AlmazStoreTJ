@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { CSSProperties } from 'react';
 import { assetUrl } from './assets';
 import SnowCap from './SnowCap';
+import StoreFooter from './StoreFooter';
 import { STORES, STORE_LABELS } from './catalog';
 import type { StoreId } from './catalog';
 
@@ -72,6 +73,7 @@ export default function StoreMenu({ t, onSelect, language, onAgent, snow }: Prop
         </button>
         </div>
       ))}
+      <StoreFooter language={language} />
       {guideOpen && <div className="guide-overlay">
         <button className="guide-backdrop" type="button" onClick={() => setGuideOpen(false)} aria-label="Close guide" />
         <section className="guide-panel" role="dialog" aria-modal="true" aria-label={guide.title}>

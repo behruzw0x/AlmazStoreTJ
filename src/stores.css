@@ -105,3 +105,32 @@ body:not(.app-revealed) .store-tile { animation-play-state: paused; }
 @keyframes ny-shine { from { background-position: 100% 0; } to { background-position: -150% 0; } }
 @media (max-width: 430px) { .ny-banner { border-radius: 21px; } }
 @media (prefers-reduced-motion: reduce) { .ny-banner, .ny-banner strong, .ny-star { animation: none; } .ny-sparks { display: none; } }
+
+/* Поёнаи менюи асосӣ */
+.main-content:has(.store-menu) { padding-bottom: 0; }
+.store-menu { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+.store-footer { width: min(560px, 100%); margin: 4px auto 0; text-align: center; }
+.footer-links { display: flex; gap: 12px; }
+.footer-link { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 11px 8px; border: 1px solid rgba(90,190,235,.4); border-radius: 21px; background: linear-gradient(112deg, #142142, #0f1a36); color: #fff; font: inherit; cursor: pointer; opacity: 0; }
+.footer-icon { display: grid; place-items: center; width: 42px; height: 42px; margin-bottom: 3px; border: 1px solid rgba(90,190,235,.4); border-radius: 16px; background: linear-gradient(145deg, rgba(55,158,206,.34), rgba(55,158,206,.08)); color: #7fd4ff; box-shadow: 0 0 14px rgba(70,180,235,.25); }
+.footer-reviews .footer-icon { border-color: rgba(230,180,80,.45); background: linear-gradient(145deg, rgba(230,180,80,.34), rgba(230,180,80,.08)); color: #ffcf5c; box-shadow: 0 0 14px rgba(255,196,80,.28); }
+.footer-link strong { font-size: 14px; }
+.footer-link small { color: #8f9dbb; font-size: 11px; }
+.footer-link:active { transform: scale(.97); }
+.footer-link:focus-visible { outline: 2px solid #80cfff; outline-offset: 3px; }
+.footer-reviews { border-color: rgba(230,180,80,.45); }
+.footer-badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 10px; }
+.footer-badges span { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 99px; background: rgba(112,157,220,.12); color: #aab8d2; font-size: 11px; opacity: 0; }
+.footer-copy { margin: 8px 0 0; color: #61708f; font-size: 11px; opacity: 0; }
+/* backwards: то оғози аниматсия пинҳон; баъд transform озод аст, то :active кор кунад */
+.store-footer.shown .footer-link { opacity: 1; animation: footer-left .6s cubic-bezier(.2,.9,.3,1.3) backwards; }
+.store-footer.shown .footer-reviews { animation-name: footer-right; animation-delay: .12s; }
+.store-footer.shown .footer-icon { animation: footer-bounce .7s .65s ease-out; }
+.store-footer.shown .footer-badges span { opacity: 1; animation: footer-pop .45s cubic-bezier(.2,.9,.3,1.5) backwards; }
+.store-footer.shown .footer-copy { opacity: 1; animation: footer-fade .8s 1s ease backwards; }
+@keyframes footer-left { from { opacity: 0; transform: translateX(-46px) rotate(-5deg); } }
+@keyframes footer-right { from { opacity: 0; transform: translateX(46px) rotate(5deg); } }
+@keyframes footer-bounce { 35% { transform: translateY(-7px) scale(1.2); } 65% { transform: translateY(0) scale(.95); } }
+@keyframes footer-pop { from { opacity: 0; transform: translateY(12px) scale(.6); } }
+@keyframes footer-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .footer-link, .footer-icon, .footer-badges span, .footer-copy { opacity: 1; animation: none !important; } }
