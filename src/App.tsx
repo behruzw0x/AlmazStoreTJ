@@ -1,7 +1,6 @@
+import { useScrollLimit } from './scrollLimit';
 import { useScrollReveal } from './scrollReveal';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import Snow from './Snow';
-import SnowCap from './SnowCap';
 import StarAmount, { STAR_KEY, STAR_RATE, customStarsProduct, isStarAmount, starError, starsInPack } from './StarAmount';
 import OrdersPanel from './Orders';
 import ReviewModal from './ReviewModal';
@@ -40,7 +39,7 @@ import {
   Send,
   Settings,
   ShieldCheck,
-  Snowflake, Wand2,
+  Wand2,
   Sparkles,
   Star,
   Ticket,
@@ -142,10 +141,8 @@ const translations: Record<Language, Record<string, string>> = {
     settings: 'Танзимот',
     effects: 'Эффект',
     language: 'Забон',
-    snow: 'Барфи ороишӣ',
     anim: 'Анимацияи баланд',
     animHint: 'Ҳангоми скролли мағозаҳо ва бастаҳо',
-    snowHint: 'Аниматсияи сабук дар замина',
     music: 'Мусиқии пасзамина',
     musicHint: 'Оҳанг ҳангоми истифодаи барнома',
     musicReady: 'Файли мусиқии иҷозатдодашуда ҳоло илова нашудааст',
@@ -237,10 +234,8 @@ const translations: Record<Language, Record<string, string>> = {
     settings: 'Настройки',
     effects: 'Эффект',
     language: 'Язык',
-    snow: 'Снежный эффект',
     anim: 'Яркие анимации',
     animHint: 'При прокрутке магазинов и пакетов',
-    snowHint: 'Лёгкая анимация на фоне',
     music: 'Фоновая музыка',
     musicHint: 'Мелодия во время работы с приложением',
     musicReady: 'Лицензированный аудиофайл пока не добавлен',
@@ -332,10 +327,8 @@ const translations: Record<Language, Record<string, string>> = {
     settings: 'Settings',
     effects: 'Effects',
     language: 'Language',
-    snow: 'Snow effect',
     anim: 'Rich animations',
     animHint: 'When scrolling stores and packages',
-    snowHint: 'A subtle background animation',
     music: 'Background music',
     musicHint: 'Plays while you use the app',
     musicReady: 'No licensed audio file has been added yet',
@@ -505,9 +498,9 @@ function App() {
   const [orders, setOrders] = useState<StoredOrder[]>(readOrders);
   const [orderStats, setOrderStats] = useState<OrderStats | undefined>(undefined);
   const [supportInitialView, setSupportInitialView] = useState<'home' | 'agent'>('home');
-  const [snowEnabled, setSnowEnabled] = useState(() => getStored('almaz_snow', '1') !== '0');
   const [animEnabled, setAnimEnabled] = useState(() => getStored('almaz_anim', '1') !== '0');
   useScrollReveal(animEnabled);
+  useScrollLimit(animEnabled);
   const [musicEnabled, setMusicEnabled] = useState(() => getStored('almaz_music', '1') !== '0');
   const [toast, setToast] = useState('');
   const [error, setError] = useState('');
@@ -672,10 +665,6 @@ function App() {
   useEffect(() => {
     setStored('almaz_anim', animEnabled ? '1' : '0');
   }, [animEnabled]);
-
-  useEffect(() => {
-    setStored('almaz_snow', snowEnabled ? '1' : '0');
-  }, [snowEnabled]);
 
   useEffect(() => {
     setStored('almaz_music', musicEnabled ? '1' : '0');
@@ -1071,10 +1060,10 @@ const totalLabel = showPrice(effectiveTotal);
   const navIndex = supportOpen ? 2 : settingsOpen ? 3 : ordersOpen ? 1 : screen === 'catalog' ? 0 : -1;
 
   return (
-    <div className={`app-shell store-${store} ${snowEnabled ? 'winter' : ''}`}>
+    <div className={`app-shell store-${store}`}>
       <div className="ambient ambient-one" />
       <div className="ambient ambient-two" />
-      {snowEnabled && <Snow above={ordersOpen || settingsOpen || supportOpen} />}
+      
       <audio ref={audioRef} src={assetUrl('freefire-bg.mp3')} preload="auto" loop aria-hidden="true" />
       <header className="site-header">
         <UserBadge language={language} admin={isAdmin} adminLabel={t('adminPanel')} onClick={() => { setOrdersOpen(false); setSettingsOpen(false); setSupportOpen(false); if (isAdmin) setAdminOpen(true); else { setMenuOpen(false); setScreen('catalog'); } }} />
@@ -1088,7 +1077,7 @@ const totalLabel = showPrice(effectiveTotal);
       </header>
 
       <main className="main-content">
-        {menuOpen && <StoreMenu t={t} language={language} onSelect={enterStore} snow={snowEnabled} onAgent={() => openSupport('agent')} />}
+        {menuOpen && <StoreMenu t={t} language={language} onSelect={enterStore} onAgent={() => openSupport('agent')} />}
         {!menuOpen && screen === 'catalog' && <>
           <section className="hero-section" key={`hero-${store}`}>
             <div className="hero-copy">
@@ -1134,7 +1123,7 @@ const totalLabel = showPrice(effectiveTotal);
       </main>
 
       <nav className="bottom-nav" aria-label="Primary navigation">
-        {snowEnabled && <SnowCap depth={15} radius={18} />}
+        
         <span className="nav-pill" aria-hidden="true" style={{ transform: `translateX(calc(${Math.max(navIndex, 0)} * (100% + 4px)))`, opacity: navIndex < 0 ? 0 : 1 }} />
         <button type="button" className={navIndex === 0 ? 'active' : ''} onClick={() => { if (ordersOpen || settingsOpen || supportOpen) { setOrdersOpen(false); setSettingsOpen(false); setSupportOpen(false); } else { setMenuOpen(false); setScreen('catalog'); } }}>{menuOpen ? <House size={19} /> : isTelegram ? <Send size={19} /> : isPubg ? <Coins size={19} /> : isBloodStrike ? <Sparkles size={19} /> : store === 'oxide' ? <Coins size={19} /> : store === 'wuwa' ? <Sparkles size={19} /> : <Gem size={19} />}<span>{menuOpen ? t('home') : isTelegram ? STORE_LABELS.telegram : isPubg ? 'UC' : isBloodStrike ? 'Golds' : store === 'oxide' ? 'Coins' : store === 'wuwa' ? 'Lunite' : t('diamonds')}</span></button>
         <button type="button" className={navIndex === 1 ? 'active' : ''} onClick={() => { setSettingsOpen(false); setSupportOpen(false); setFocusOrder(null); setOrdersOpen(true); }}><Package size={19} /><span>{t('orders')}</span></button>
@@ -1144,9 +1133,9 @@ const totalLabel = showPrice(effectiveTotal);
 
       {hasSelection && !menuOpen && screen === 'catalog' && <div className="checkout-dock"><div><small>{t('orderSummary')}</small><strong>{selectedItems.length} · {totalLabel}</strong></div><button className="primary-button compact" type="button" onClick={continueFromCatalog}>{t('continue')} <ArrowRight size={16} /></button></div>}
 
-      {ordersOpen && <OrdersPanel snow={snowEnabled} api={ASTJ_API} initData={initData} language={language} orders={orders} stats={orderStats} onStats={setOrderStats} focusId={focusOrder} onClose={() => { setOrdersOpen(false); setFocusOrder(null); }} onNewOrder={() => { setOrdersOpen(false); setFocusOrder(null); setMenuOpen(false); resetOrder(); }} onProblem={(id) => { setSupportOrder(id); openSupport(); }} onSync={syncOrders} onRepeat={(id) => void repeatOrder(id)} />}
-      {supportOpen && <SupportPanel snow={snowEnabled} api={ASTJ_API} initData={initData} language={language} orderId={supportOrder} initialView={supportInitialView} onClose={() => { setSupportOpen(false); setSupportOrder(null); }} />}
-      {settingsOpen && <SettingsPanel currency={currency} setCurrency={setCurrency} onSupport={() => openSupport()} language={language} t={t} snowEnabled={snowEnabled} musicEnabled={musicEnabled} animEnabled={animEnabled} setAnimEnabled={setAnimEnabled} openFaq={openFaq} setLanguage={setLanguage} setSnowEnabled={setSnowEnabled} setMusicEnabled={setMusicEnabled} setOpenFaq={setOpenFaq} onClose={() => setSettingsOpen(false)} />}
+      {ordersOpen && <OrdersPanel api={ASTJ_API} initData={initData} language={language} orders={orders} stats={orderStats} onStats={setOrderStats} focusId={focusOrder} onClose={() => { setOrdersOpen(false); setFocusOrder(null); }} onNewOrder={() => { setOrdersOpen(false); setFocusOrder(null); setMenuOpen(false); resetOrder(); }} onProblem={(id) => { setSupportOrder(id); openSupport(); }} onSync={syncOrders} onRepeat={(id) => void repeatOrder(id)} />}
+      {supportOpen && <SupportPanel api={ASTJ_API} initData={initData} language={language} orderId={supportOrder} initialView={supportInitialView} onClose={() => { setSupportOpen(false); setSupportOrder(null); }} />}
+      {settingsOpen && <SettingsPanel currency={currency} setCurrency={setCurrency} onSupport={() => openSupport()} language={language} t={t} musicEnabled={musicEnabled} animEnabled={animEnabled} setAnimEnabled={setAnimEnabled} openFaq={openFaq} setLanguage={setLanguage} setMusicEnabled={setMusicEnabled} setOpenFaq={setOpenFaq} onClose={() => setSettingsOpen(false)} />}
       {adminOpen && isAdmin && <AdminPanel t={t} language={language} initData={initData} catalog={catalog} heroImages={heroImages} onCatalog={applyCatalog} onClose={() => setAdminOpen(false)} />}
       <ReviewModal api={ASTJ_API} initData={initData} t={t} paused={adminOpen || screen === 'payment'} />
       {needSubscribe && <SubscribeGate language={language} onCheck={checkSubscription} />}
@@ -1224,10 +1213,10 @@ function PaymentOption({ method, selected, icon, label, onClick }: PaymentOption
   return <button className={`payment-option payment-${method} ${selected ? 'selected' : ''}`} type="button" onClick={onClick}><span className="payment-icon">{icon}</span><span>{label}</span><span className="payment-check">{selected ? <Check size={16} /> : <ChevronRight size={17} />}</span></button>;
 }
 
-type SettingsPanelProps = { currency: (typeof CURRENCIES)[number]; setCurrency: (value: (typeof CURRENCIES)[number]) => void; language: Language; t: (key: string) => string; snowEnabled: boolean; animEnabled: boolean; setAnimEnabled: (enabled: boolean) => void; musicEnabled: boolean; openFaq: number | null; setLanguage: (language: Language) => void; setSnowEnabled: (enabled: boolean) => void; setMusicEnabled: (enabled: boolean) => void; setOpenFaq: (index: number | null) => void; onClose: () => void; onSupport: () => void };
-function SettingsPanel({ currency, setCurrency, onSupport, language, t, snowEnabled, animEnabled, setAnimEnabled, musicEnabled, openFaq, setLanguage, setSnowEnabled, setMusicEnabled, setOpenFaq, onClose }: SettingsPanelProps) {
+type SettingsPanelProps = { currency: (typeof CURRENCIES)[number]; setCurrency: (value: (typeof CURRENCIES)[number]) => void; language: Language; t: (key: string) => string; animEnabled: boolean; setAnimEnabled: (enabled: boolean) => void; musicEnabled: boolean; openFaq: number | null; setLanguage: (language: Language) => void; setMusicEnabled: (enabled: boolean) => void; setOpenFaq: (index: number | null) => void; onClose: () => void; onSupport: () => void };
+function SettingsPanel({ currency, setCurrency, onSupport, language, t, animEnabled, setAnimEnabled, musicEnabled, openFaq, setLanguage, setMusicEnabled, setOpenFaq, onClose }: SettingsPanelProps) {
   const faqs = [{ q: t('faq1'), a: t('faq1a') }, { q: t('faq2'), a: t('faq2a') }, { q: t('faq3'), a: t('faq3a') }];
-  return <div className="overlay"><button className="overlay-backdrop" type="button" onClick={onClose} aria-label={t('close')} /><aside className="side-panel settings-panel"><div className="panel-header"><div><p className="eyebrow"><Settings size={14} /> {t('settings')}</p><h2>{t('settings')}</h2></div><button className="icon-button" type="button" onClick={onClose} aria-label={t('close')}><X size={18} /></button></div><div className="settings-content"><section className="settings-section"><h3><Languages size={16} /> {t('language')}</h3><div className="snow-host"><div className="language-options">{(['tj', 'ru', 'en'] as Language[]).map((item) => <button className={language === item ? 'active' : ''} type="button" key={item} onClick={() => setLanguage(item)}>{item === 'tj' ? 'Тоҷикӣ' : item === 'ru' ? 'Русский' : 'English'}{language === item && <Check size={15} />}</button>)}</div>{snowEnabled && <SnowCap depth={9} radius={13} />}</div></section><section className="settings-section"><h3><WalletCards size={16} /> {t('currencyTitle')}</h3><div className="language-options">{CURRENCIES.map((item) => <button className={currency === item ? 'active' : ''} type="button" key={item} onClick={() => setCurrency(item)}>{item}{currency === item && <Check size={15} />}</button>)}</div></section><section className="settings-section"><h3><Sparkles size={16} /> {t('effects')}</h3><SettingToggle icon={<Snowflake size={18} />} label={t('snow')} hint={t('snowHint')} value={snowEnabled} onChange={() => setSnowEnabled(!snowEnabled)} /><SettingToggle icon={<Wand2 size={18} />} label={t('anim')} hint={t('animHint')} value={animEnabled} onChange={() => setAnimEnabled(!animEnabled)} /><SettingToggle icon={<Music2 size={18} />} label={t('music')} hint={HAS_LICENSED_AUDIO ? t('musicHint') : t('musicReady')} value={musicEnabled} onChange={() => setMusicEnabled(!musicEnabled)} /></section><section className="settings-section"><h3><CircleHelp size={16} /> {t('faq')}</h3>{faqs.map((faq, index) => <div className={`faq-row ${openFaq === index ? 'open' : ''}`} key={faq.q}><button type="button" onClick={() => setOpenFaq(openFaq === index ? null : index)}><span>{faq.q}</span><ChevronDown size={16} /></button>{openFaq === index && <p>{faq.a}</p>}</div>)}</section><section className="settings-links"><button className="settings-support" type="button" onClick={onSupport}><Headphones size={16} /> {t('support')}</button><a href={REVIEWS_LINK} target="_blank" rel="noreferrer"><MessageCircle size={16} /> {t('reviews')}</a><a href={RULES_LINK} target="_blank" rel="noreferrer"><ShieldCheck size={16} /> {t('productDetails')}</a></section></div></aside></div>;
+  return <div className="overlay"><button className="overlay-backdrop" type="button" onClick={onClose} aria-label={t('close')} /><aside className="side-panel settings-panel"><div className="panel-header"><div><p className="eyebrow"><Settings size={14} /> {t('settings')}</p><h2>{t('settings')}</h2></div><button className="icon-button" type="button" onClick={onClose} aria-label={t('close')}><X size={18} /></button></div><div className="settings-content"><section className="settings-section"><h3><Languages size={16} /> {t('language')}</h3><div className="card-host"><div className="language-options">{(['tj', 'ru', 'en'] as Language[]).map((item) => <button className={language === item ? 'active' : ''} type="button" key={item} onClick={() => setLanguage(item)}>{item === 'tj' ? 'Тоҷикӣ' : item === 'ru' ? 'Русский' : 'English'}{language === item && <Check size={15} />}</button>)}</div></div></section><section className="settings-section"><h3><WalletCards size={16} /> {t('currencyTitle')}</h3><div className="language-options">{CURRENCIES.map((item) => <button className={currency === item ? 'active' : ''} type="button" key={item} onClick={() => setCurrency(item)}>{item}{currency === item && <Check size={15} />}</button>)}</div></section><section className="settings-section"><h3><Sparkles size={16} /> {t('effects')}</h3><SettingToggle icon={<Wand2 size={18} />} label={t('anim')} hint={t('animHint')} value={animEnabled} onChange={() => setAnimEnabled(!animEnabled)} /><SettingToggle icon={<Music2 size={18} />} label={t('music')} hint={HAS_LICENSED_AUDIO ? t('musicHint') : t('musicReady')} value={musicEnabled} onChange={() => setMusicEnabled(!musicEnabled)} /></section><section className="settings-section"><h3><CircleHelp size={16} /> {t('faq')}</h3>{faqs.map((faq, index) => <div className={`faq-row ${openFaq === index ? 'open' : ''}`} key={faq.q}><button type="button" onClick={() => setOpenFaq(openFaq === index ? null : index)}><span>{faq.q}</span><ChevronDown size={16} /></button>{openFaq === index && <p>{faq.a}</p>}</div>)}</section><section className="settings-links"><button className="settings-support" type="button" onClick={onSupport}><Headphones size={16} /> {t('support')}</button><a href={REVIEWS_LINK} target="_blank" rel="noreferrer"><MessageCircle size={16} /> {t('reviews')}</a><a href={RULES_LINK} target="_blank" rel="noreferrer"><ShieldCheck size={16} /> {t('productDetails')}</a></section></div></aside></div>;
 }
 
 type SettingToggleProps = { icon: ReactNode; label: string; hint: string; value: boolean; onChange: () => void };

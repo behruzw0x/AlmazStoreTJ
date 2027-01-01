@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { scrollDirection, scrollPace } from './scrollSpeed';
+import { scrollDirection } from './scrollSpeed';
 
 // Аниматсияи мағозаҳо ва бастаҳо ҳангоми скролл («Анимацияи баланд» дар танзимот).
 // Танҳо transform (бе opacity, то корти намоён «чашмак» назанад), то телефонҳои суст низ ранҷ накашанд.
@@ -22,19 +22,15 @@ export function useScrollReveal(enabled: boolean) {
     };
 
     const enter = new IntersectionObserver((entries) => {
-      const pace = scrollPace(), direction = scrollDirection();
-      const slow = pace === 'slow';
+      const direction = scrollDirection();
       let order = 0;
       for (const { target, isIntersecting } of entries) {
         if (!isIntersecting || seen.has(target)) continue;
         seen.add(target);
-        // Скролли сахт: корт дарҳол намоён аст, бе аниматсия
-        if (pace === 'fast') continue;
         const store = target.matches('.store-slot');
-        const delay = !slow ? 0 : store ? order++ * 70 : Math.min(order++, 5) * 55;
-        const shift = (store ? 44 : 28) * (slow ? 1 : .4) * direction;
-        play(target, [{ transform: `translateY(${shift}px) scale(${slow ? .94 : .98})` }, { transform: 'none' }], { duration: slow ? (store ? 460 : 400) : 200, delay, easing: EASE });
-        if (!slow) continue;
+        const delay = store ? order++ * 70 : Math.min(order++, 5) * 55;
+        const shift = (store ? 44 : 28) * direction;
+        play(target, [{ transform: `translateY(${shift}px) scale(.94)` }, { transform: 'none' }], { duration: store ? 460 : 400, delay, easing: EASE });
         if (store) {
           play(target.querySelector('.store-tile-art'), [{ transform: 'scale(.65) rotate(-8deg)' }, { transform: 'scale(1.08) rotate(2deg)', offset: .7 }, { transform: 'none' }], { duration: 600, delay: delay + 100, easing: 'ease-out' });
           play(target.querySelector('.store-tile-text svg'), [{ transform: 'none' }, { transform: 'translateX(7px)' }, { transform: 'none' }], { duration: 420, delay: delay + 400 });

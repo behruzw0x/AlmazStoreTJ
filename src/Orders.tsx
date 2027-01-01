@@ -1,5 +1,4 @@
 import { showPrice } from './catalog';
-import SnowCap from './SnowCap';
 import { useEffect, useRef, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Clock3, Copy, Package, RefreshCw, WifiOff, X } from 'lucide-react';
 import { formatDateTime } from './time';
@@ -56,9 +55,9 @@ function parseItems(raw: unknown): { items?: { key: string; qty: number }[]; ser
   }
 }
 
-type Props = { snow: boolean; api: string; initData: string; language: Lang; orders: OrderView[]; focusId: string | null; onClose: () => void; onNewOrder: () => void; onProblem: (orderId: string) => void; onSync: (orders: OrderView[]) => void; onRepeat: (orderId: string) => void; stats?: OrderStats; onStats?: (stats: OrderStats) => void };
+type Props = { api: string; initData: string; language: Lang; orders: OrderView[]; focusId: string | null; onClose: () => void; onNewOrder: () => void; onProblem: (orderId: string) => void; onSync: (orders: OrderView[]) => void; onRepeat: (orderId: string) => void; stats?: OrderStats; onStats?: (stats: OrderStats) => void };
 
-export default function OrdersPanel({ snow, api, initData, language, orders, focusId, onClose, onNewOrder, onProblem, onSync, onRepeat, stats, onStats }: Props) {
+export default function OrdersPanel({ api, initData, language, orders, focusId, onClose, onNewOrder, onProblem, onSync, onRepeat, stats, onStats }: Props) {
   const tx = TEXT[language] ?? TEXT.tj;
   const [sync, setSync] = useState<'loading' | 'ok' | 'offline'>(initData ? 'loading' : 'ok');
   const syncRef = useRef(onSync);
@@ -134,14 +133,14 @@ export default function OrdersPanel({ snow, api, initData, language, orders, foc
           <button className="icon-button" type="button" onClick={onClose} aria-label={tx.orders}><X size={18} /></button>
         </div>
 
-        <div className="snow-host"><section className="order-stats" aria-label="Order statistics">
+        <div className="card-host"><section className="order-stats" aria-label="Order statistics">
           <div className="order-stat-main"><span>{tx.spent}</span><strong>{showPrice(stats?.spent ?? orders.reduce((sum, item) => sum + (statusOf(item.status) === 'completed' ? (Number.parseFloat(item.price.replace(/[^0-9.]/g, '')) || 0) : 0), 0))}</strong></div>
           <div className="order-stat-grid">
             <span><small>{tx.totalOrders}</small><b>{stats?.total ?? orders.length}</b></span>
             <span><small>{tx.accepted}</small><b>{stats?.completed ?? orders.filter((item) => statusOf(item.status) === 'completed').length}</b></span>
             <span><small>{tx.rejected}</small><b>{stats?.rejected ?? orders.filter((item) => statusOf(item.status) === 'rejected').length}</b></span>
           </div>
-        </section>{snow && <SnowCap depth={13} radius={17} />}</div>
+        </section></div>
 
         {sync === 'offline' && <p className="sync-line"><WifiOff size={13} /> {tx.offline}</p>}
 

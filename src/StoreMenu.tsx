@@ -2,12 +2,11 @@ import { ArrowRight, BookOpen, Sparkles, X, ShieldCheck, CreditCard, Gamepad2 } 
 import { useState } from 'react';
 import type { CSSProperties } from 'react';
 import { assetUrl } from './assets';
-import SnowCap from './SnowCap';
 import StoreFooter from './StoreFooter';
 import { STORES, STORE_LABELS } from './catalog';
 import type { StoreId } from './catalog';
 
-type Props = { t: (key: string) => string; onSelect: (store: StoreId) => void; language: 'tj' | 'ru' | 'en'; onAgent: () => void; snow: boolean };
+type Props = { t: (key: string) => string; onSelect: (store: StoreId) => void; language: 'tj' | 'ru' | 'en'; onAgent: () => void };
 
 const SUBTITLE: Record<StoreId, string> = { freefire: 'storeFreefireSub', pubg: 'storePubgSub', bloodstrike: 'storeBloodStrikeSub', oxide: 'storeOxideSub', wuwa: 'storeWuwaSub', telegram: 'storeTelegramSub' };
 
@@ -20,7 +19,7 @@ const NEW_YEAR = {
 // Искраҳо: [ҷой (%), таъхир (с), давомнокӣ (с), майл ба паҳлу (px)]
 const SPARKS = [[6, 0, 2.6, 10], [13, 1.4, 3.1, -8], [21, .7, 2.3, 6], [29, 2.1, 2.8, -12], [37, .3, 3.3, 9], [45, 1.7, 2.5, -6], [53, .9, 3, 12], [61, 2.4, 2.4, -9], [69, .5, 2.9, 7], [77, 1.9, 2.2, -11], [85, 1.1, 3.2, 8], [93, .2, 2.7, -7]];
 
-export default function StoreMenu({ t, onSelect, language, onAgent, snow }: Props) {
+export default function StoreMenu({ t, onSelect, language, onAgent }: Props) {
   const [guideOpen, setGuideOpen] = useState(false);
   const guide = {
     tj: { title: 'Чӣ тавр фармоиш додан', steps: [['Мағоза ва бастаро интихоб кунед', 'Аввал яке аз шаш мағозаро кушоед, баъд маҳсулот ё бастаи лозимаро интихоб намоед.'], ['Маълумоти қабулкунандаро ворид кунед', 'UID ё маълумоти қабулкунандаро бодиққат нависед. Мо ҳеҷ вақт логин ва пароли аккаунтатонро намепурсем.'], ['Усули пардохтро интихоб кунед', 'Яке аз усулҳои дастрасро интихоб кунед ва ба қадами пардохт гузаред.'], ['Пардохт кунед ва чекро фиристед', 'Маблағи дақиқро пардохт карда, акси чекро ба чати бот фиристед.'] ] },
@@ -36,32 +35,32 @@ export default function StoreMenu({ t, onSelect, language, onAgent, snow }: Prop
   return (
     <section className="store-menu" aria-label={t('chooseStore')}>
       <div className="store-news">
-        <div className="snow-host">
+        <div className="card-host">
           <div className="ny-banner">
             <span className="ny-sparks" aria-hidden="true">{SPARKS.map(([x, delay, time, drift], i) => <b key={i} style={{ left: `${x}%`, animationDelay: `${delay}s`, animationDuration: `${time}s`, '--drift': `${drift}px` } as CSSProperties} />)}</span>
             <i className="ny-star ny-star-left" aria-hidden="true" /><i className="ny-star ny-star-left-small" aria-hidden="true" />
             <p>{NEW_YEAR[language][0]}<strong>{NEW_YEAR[language][1]}</strong></p>
             <i className="ny-star ny-star-right" aria-hidden="true" /><i className="ny-star ny-star-right-small" aria-hidden="true" />
           </div>
-          {snow && <SnowCap depth={8} radius={18} />}</div>
-        <div className="snow-host">
+          </div>
+        <div className="card-host">
         <button className="store-news-card agent-news" type="button" onClick={onAgent}>
           <span className="store-news-icon"><Sparkles size={23} /></span>
           <span className="store-news-copy"><strong>{language === 'ru' ? 'Искусственный интеллект уже здесь!' : language === 'en' ? 'AI has arrived!' : 'Зеҳни сунъӣ омад!'} <em>{language === 'ru' ? 'НОВОЕ' : language === 'en' ? 'NEW' : 'НАВ'}</em></strong><small>ASTJ Agent {language === 'ru' ? 'отвечает на вопросы и помогает с заказами' : language === 'en' ? 'answers questions and helps with orders' : 'ба саволҳо ва омори фармоишҳо ҷавоб медиҳад'}</small></span>
           <ArrowRight className="store-news-arrow" size={23} />
         </button>
-        {snow && <SnowCap depth={8} radius={18} />}</div>
-        <div className="snow-host">
+        </div>
+        <div className="card-host">
         <button className="store-news-card guide-news" type="button" onClick={() => setGuideOpen(true)}>
           <span className="store-news-icon"><BookOpen size={23} /></span>
           <span className="store-news-copy"><strong>{language === 'ru' ? 'Как оформить заказ?' : language === 'en' ? 'How to place an order?' : 'Чӣ тавр фармоиш диҳем?'} <em>{language === 'ru' ? 'ГАЙД' : language === 'en' ? 'GUIDE' : 'ДАСТУР'}</em></strong><small>{language === 'ru' ? '4 простых шага' : language === 'en' ? '4 simple steps' : '4 қадами оддӣ'}</small></span>
           <ArrowRight className="store-news-arrow" size={23} />
         </button>
-        {snow && <SnowCap depth={8} radius={18} />}</div>
+        </div>
       </div>
       <p className="eyebrow">{t('chooseStore')}</p>
       {STORES.map((store, index) => (
-        <div className="snow-host store-slot" key={store}>
+        <div className="card-host store-slot" key={store}>
         <button type="button" className={`store-tile tile-${store}`}
           style={{ animationDelay: `${index * 90}ms` }} onClick={() => onSelect(store)}>
           <span className="store-tile-text">
