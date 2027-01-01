@@ -122,15 +122,25 @@ body:not(.app-revealed) .store-tile { animation-play-state: paused; }
 .footer-badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 10px; }
 .footer-badges span { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 99px; background: rgba(112,157,220,.12); color: #aab8d2; font-size: 11px; opacity: 0; }
 .footer-copy { margin: 8px 0 0; color: #61708f; font-size: 11px; opacity: 0; }
-/* backwards: то оғози аниматсия пинҳон; баъд transform озод аст, то :active кор кунад */
-.store-footer.shown .footer-link { opacity: 1; animation: footer-left .6s cubic-bezier(.2,.9,.3,1.3) backwards; }
-.store-footer.shown .footer-reviews { animation-name: footer-right; animation-delay: .12s; }
+/* transition: ҳангоми пинҳон шудан худаш ба тартиби баръакс бармегардад (аввал ©, баъд нишонҳо, баъд тугмаҳо) */
+.store-footer { overflow-x: clip; }
+.footer-link { visibility: hidden; transform: translateX(-46px) rotate(-5deg); transition: opacity .4s ease .4s, transform .5s cubic-bezier(.7,-.3,.8,.1) .4s, visibility 0s .9s; }
+.footer-reviews { transform: translateX(46px) rotate(5deg); transition-delay: .3s, .3s, .8s; }
+.footer-badges span { transform: translateY(12px) scale(.6); transition: opacity .3s ease calc(.1s + (2 - var(--i)) * .1s), transform .35s cubic-bezier(.5,-.5,.8,.2) calc(.1s + (2 - var(--i)) * .1s); }
+.footer-copy { transition: opacity .25s ease; }
+.store-footer.shown .footer-link { visibility: visible; opacity: 1; transform: none; transition: opacity .45s ease, transform .6s cubic-bezier(.2,.9,.3,1.3), visibility 0s; }
+.store-footer.shown .footer-reviews { transition-delay: .12s, .12s, 0s; }
+.store-footer.shown .footer-link:active { transform: scale(.97); transition: transform .1s; }
 .store-footer.shown .footer-icon { animation: footer-bounce .7s .65s ease-out; }
-.store-footer.shown .footer-badges span { opacity: 1; animation: footer-pop .45s cubic-bezier(.2,.9,.3,1.5) backwards; }
-.store-footer.shown .footer-copy { opacity: 1; animation: footer-fade .8s 1s ease backwards; }
-@keyframes footer-left { from { opacity: 0; transform: translateX(-46px) rotate(-5deg); } }
-@keyframes footer-right { from { opacity: 0; transform: translateX(46px) rotate(5deg); } }
+.store-footer.shown .footer-badges span { opacity: 1; transform: none; transition: opacity .35s ease calc(.45s + var(--i) * .15s), transform .45s cubic-bezier(.2,.9,.3,1.5) calc(.45s + var(--i) * .15s); }
+.store-footer.shown .footer-copy { opacity: 1; transition: opacity .8s ease 1s; }
 @keyframes footer-bounce { 35% { transform: translateY(-7px) scale(1.2); } 65% { transform: translateY(0) scale(.95); } }
-@keyframes footer-pop { from { opacity: 0; transform: translateY(12px) scale(.6); } }
-@keyframes footer-fade { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .footer-link, .footer-icon, .footer-badges span, .footer-copy { opacity: 1; animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .footer-link, .footer-badges span, .footer-copy { visibility: visible !important; opacity: 1 !important; transform: none !important; transition: none !important; } .footer-icon, .footer-divider svg { animation: none !important; } }
+/* Ҷудокунаки алмосӣ (мисли чек) */
+.footer-divider { display: flex; align-items: center; gap: 10px; width: min(560px, 100%); margin: 6px auto; }
+.footer-divider span { flex: 1; height: 1.5px; background: linear-gradient(90deg, transparent, #3f9dff); }
+.footer-divider span:last-child { transform: scaleX(-1); }
+.footer-divider i { width: 5px; height: 5px; border-radius: 50%; background: #7cc4ff; box-shadow: 0 0 8px 2px #2f8cff; }
+.footer-divider svg { width: 38px; height: 31px; fill: rgba(47,140,255,.22); stroke: #55b4ff; stroke-width: 2.4; stroke-linejoin: round; animation: footer-gem 2.6s ease-in-out infinite; }
+.footer-divider .facets { fill: none; }
+@keyframes footer-gem { 0%, 100% { filter: drop-shadow(0 0 3px #2f8cff); } 50% { filter: drop-shadow(0 0 10px #55b4ff); } }
