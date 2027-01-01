@@ -144,3 +144,6 @@ body:not(.app-revealed) .store-tile { animation-play-state: paused; }
 .footer-divider svg { width: 38px; height: 31px; fill: rgba(47,140,255,.22); stroke: #55b4ff; stroke-width: 2.4; stroke-linejoin: round; animation: footer-gem 2.6s ease-in-out infinite; }
 .footer-divider .facets { fill: none; }
 @keyframes footer-gem { 0%, 100% { filter: drop-shadow(0 0 3px #2f8cff); } 50% { filter: drop-shadow(0 0 10px #55b4ff); } }
+/* Скролли сахт: поёна бе аниматсия */
+.store-footer.instant .footer-link, .store-footer.instant .footer-badges span, .store-footer.instant .footer-copy { transition: none; }
+.store-footer.instant .footer-icon { animation: none; }
