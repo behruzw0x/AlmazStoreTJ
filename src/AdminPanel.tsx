@@ -35,7 +35,9 @@ import type { AdminResult, Behavior, CatalogPayload, HeroImages, Language, Local
 const LANGS: Language[] = ['tj', 'ru', 'en'];
 const MAX_UPLOAD_BYTES = 800 * 1024;
 
-type Tab = 'products' | 'create' | 'hero';
+import AdminBalances from './AdminBalances';
+import { WALLET_TEXT } from './wallet';
+type Tab = 'products' | 'create' | 'hero' | 'balance';
 type SelectionMode = 'multi' | 'single' | 'limited';
 type Notice = { kind: 'ok' | 'error'; text: string };
 type Draft = {
@@ -291,13 +293,15 @@ function AdminPanel({ t, language, initData, catalog, heroImages, onCatalog, onC
           <button className="icon-button" type="button" onClick={onClose} aria-label={t('close')}><X size={18} /></button>
         </div>
         <div className="admin-tabs" role="tablist">
-          {(['products', 'create', 'hero'] as Tab[]).map((item) => (
+          {(['products', 'create', 'hero', 'balance'] as Tab[]).map((item) => (
             <button key={item} type="button" role="tab" aria-selected={tab === item} className={tab === item ? 'active' : ''} onClick={() => openTab(item)}>
-              {t(item === 'products' ? 'adminProducts' : item === 'create' ? 'adminCreate' : 'adminHero')}
+              {item === 'balance' ? WALLET_TEXT[language].adminTab : t(item === 'products' ? 'adminProducts' : item === 'create' ? 'adminCreate' : 'adminHero')}
             </button>
           ))}
         </div>
         {notice && <p className={`admin-notice ${notice.kind}`} role="status">{notice.kind === 'ok' ? <Check size={15} /> : <CircleAlert size={15} />} {notice.text}</p>}
+
+        {tab === 'balance' && <AdminBalances initData={initData} language={language} />}
 
         {tab === 'products' && !editDraft && <>
           <div className="admin-filters">

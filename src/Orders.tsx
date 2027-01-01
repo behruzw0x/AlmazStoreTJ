@@ -37,7 +37,7 @@ function rowsOf(order: OrderView, tx: Tx): [string, string][] {
   rows.push([telegram ? tx.recipient : tx.uid, order.uid]);
   if (telegram) rows.push([tx.userName, order.nickname || order.uid]);
   rows.push([tx.pack, order.pkgName], [tx.time, formatDateTime(order.date)]);
-  if (order.payment) rows.push([tx.pay, order.payment === 'alif' ? 'Alif Mobi' : order.payment === 'dc' ? 'Dushanbe City' : tx.other]);
+  if (order.payment) rows.push([tx.pay, order.payment === 'alif' ? 'Alif Mobi' : order.payment === 'dc' ? 'Dushanbe City' : order.payment === 'balance' ? 'Баланс' : tx.other]);
   return rows;
 }
 

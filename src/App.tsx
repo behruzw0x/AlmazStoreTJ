@@ -10,6 +10,9 @@ import SupportPanel, { useUnreadSupport } from './Support';
 import SubscribeGate from './SubscribeGate';
 import UserBadge from './UserBadge';
 import StoreMenu from './StoreMenu';
+import Profile from './Profile';
+import type { ProfileView } from './Profile';
+import { WALLET_TEXT, currencyName, newRequestId, toDirams, useBalance } from './wallet';
 import './stores.css';
 import type { ReactNode } from 'react';
 import {
@@ -76,7 +79,7 @@ import { isPlayerId, maxIdLength, cleanPlayerId, WUWA_SERVERS, nicknameOptional,
 import type { CatalogPayload, HeroImages, Language, Product, StoreId } from './catalog';
 import { extraTranslations } from './translations.extra';
 
-type PaymentMethod = 'alif' | 'dc' | 'other';
+type PaymentMethod = 'alif' | 'dc' | 'other' | 'balance';
 type Screen = 'catalog' | 'uid' | 'payment';
 type AuthStatus = 'checking' | 'ready' | 'missing' | 'failed';
 
@@ -522,6 +525,10 @@ function App() {
     return (unsafe?.start_param || new URLSearchParams(window.location.search).get('tgWebAppStartParam')) === 'support';
   });
   const supportUnread = useUnreadSupport(ASTJ_API, initData, supportOpen);
+  const [profile, setProfile] = useState<ProfileView | null>(null);
+  const { balance, setBalance, refresh: refreshBalance } = useBalance(initData, authStatus === 'ready', menuOpen);
+  // Агар ҷавоб гум шавад ва корбар дубора пахш кунад, пул ду бор гирифта намешавад
+  const balanceRequest = useRef({ key: '', id: '' });
   const [focusOrder, setFocusOrder] = useState<string | null>(null);
   const [supportOrder, setSupportOrder] = useState<string | null>(null);
   const syncOrders = (fresh: OrderView[]) => {
@@ -732,7 +739,7 @@ function App() {
   const hasSelection = selectedItems.length > 0;
   const currentCategoryProducts = storeProducts.filter((product) => product.category === category);
   const effectiveTotal = payableTotal ?? total;
-const totalLabel = showPrice(effectiveTotal);
+const totalLabel = showPrice(payment === 'balance' ? total : effectiveTotal);
 
   const showToast = (message: string): void => {
     setToast(message);
@@ -909,6 +916,16 @@ const totalLabel = showPrice(effectiveTotal);
     onDone();
   };
 
+  const showNotice = (title: string, message: string, onDone: () => void): void => {
+    const app = getTelegramApp();
+    if (app?.showPopup && app.isVersionAtLeast?.('6.2')) {
+      app.showPopup({ title, message, buttons: [{ id: 'ok', type: 'default', text: 'OK' }] }, onDone);
+      return;
+    }
+    window.alert(`${title}\n\n${message}`);
+    onDone();
+  };
+
   // Садои кӯтоҳи «фармоиш қабул шуд»: ду нота, бе файли иловагӣ
   const soundRef = useRef<AudioContext | null>(null);
   const unlockSound = (): void => {
@@ -947,10 +964,15 @@ const totalLabel = showPrice(effectiveTotal);
     setSubmitting(true);
     unlockSound();
     const recipient = isTelegram ? normalizeUsername(uid) : uid.trim();
+    const fromBalance = payment === 'balance';
+    if (fromBalance) {
+      const key = JSON.stringify([store, recipient, server, selectedItems.map(({ product, quantity }) => [product.key, quantity]), customStars]);
+      if (balanceRequest.current.key !== key) balanceRequest.current = { key, id: newRequestId() };
+    }
     try {
       const app = getTelegramApp();
       // Бот бояд ба муштарӣ навишта тавонад
-      if (app?.requestWriteAccess && app.isVersionAtLeast?.('6.9') && app.initDataUnsafe?.user?.allows_write_to_pm !== true) {
+      if (!fromBalance && app?.requestWriteAccess && app.isVersionAtLeast?.('6.9') && app.initDataUnsafe?.user?.allows_write_to_pm !== true) {
         await new Promise<void>((resolve) => app.requestWriteAccess?.(() => resolve()));
       }
       const response = await fetch(`${ASTJ_API}/checkout`, {
@@ -959,6 +981,7 @@ const totalLabel = showPrice(effectiveTotal);
         body: JSON.stringify({
           initData,
           payment,
+          ...(fromBalance ? { request_id: balanceRequest.current.id } : {}),
           order: {
             uid: isTelegram ? `@${recipient}` : recipient,
             price: money(effectiveTotal),
@@ -983,6 +1006,9 @@ const totalLabel = showPrice(effectiveTotal);
           setError(t('priceChanged'));
         } else if (code === 'bot_unreachable') {
           showChatPopup(t('botTitle'), t('botText'), openBotChat);
+        } else if (code === 'no_money') {
+          void refreshBalance();
+          setError(WALLET_TEXT[language].errors.no_money);
         } else {
           setError(t(code === 'too_many' ? 'tooMany' : code === 'busy' ? 'busyAmount' : 'serverError'));
         }
@@ -1011,6 +1037,15 @@ const totalLabel = showPrice(effectiveTotal);
       setRecents((current) => ({ ...current, [store]: nextRecents }));
       saveRecents(store, nextRecents);
       playOrderSound();
+      if (fromBalance) {
+        balanceRequest.current = { key: '', id: '' };
+        setBalance(Number(result['balance']));
+        showNotice(WALLET_TEXT[language].paidTitle, WALLET_TEXT[language].paidText, () => {
+          resetOrder();
+          setOrdersOpen(true);
+        });
+        return;
+      }
       showChatPopup(t('createdTitle'), t('createdText'), () => {
         resetOrder();
         openBotChat();
@@ -1066,7 +1101,7 @@ const totalLabel = showPrice(effectiveTotal);
       
       <audio ref={audioRef} src={assetUrl('freefire-bg.mp3')} preload="auto" loop aria-hidden="true" />
       <header className="site-header">
-        <UserBadge language={language} admin={isAdmin} adminLabel={t('adminPanel')} onClick={() => { setOrdersOpen(false); setSettingsOpen(false); setSupportOpen(false); if (isAdmin) setAdminOpen(true); else { setMenuOpen(false); setScreen('catalog'); } }} />
+        <UserBadge language={language} admin={isAdmin} adminLabel={t('adminPanel')} onClick={() => { setOrdersOpen(false); setSettingsOpen(false); setSupportOpen(false); setProfile('main'); }} />
         <div className="header-actions">
           {!menuOpen && <span className={`auth-status ${authStatus}`}><span className="status-dot" />{authStatus === 'ready' ? t('connected') : t('openInTelegram')}</span>}
           <select className="language-select" value={language} onChange={(event) => setLanguage(event.target.value as Language)} aria-label={t('language')}>
@@ -1077,7 +1112,7 @@ const totalLabel = showPrice(effectiveTotal);
       </header>
 
       <main className="main-content">
-        {menuOpen && <StoreMenu t={t} language={language} onSelect={enterStore} onAgent={() => openSupport('agent')} />}
+        {menuOpen && <StoreMenu t={t} language={language} onSelect={enterStore} onAgent={() => openSupport('agent')} balance={balance} onTopup={() => setProfile('topup')} />}
         {!menuOpen && screen === 'catalog' && <>
           <section className="hero-section" key={`hero-${store}`}>
             <div className="hero-copy">
@@ -1118,7 +1153,7 @@ const totalLabel = showPrice(effectiveTotal);
           <section className="trust-strip"><div><ShieldCheck size={20} /><span><strong>{t('connected')}</strong><small>{brandSub}</small></span></div><div><WalletCards size={20} /><span><strong>{t('payAlif')}</strong><small>{t('payDC')}</small></span></div><div role="button" tabIndex={0} onClick={() => openSupport()}><Headphones size={20} /><span><strong>{t('support')}</strong><small>{t('openSupport')}</small></span></div></section>
         </>}
 
-        {!menuOpen && screen !== 'catalog' && <OrderScreen screen={screen} store={store} recents={recents[store]} submitting={submitting} t={t} language={language} selectedItems={selectedItems} totalLabel={totalLabel} exactTjs={String(effectiveTotal)} server={server} setServer={setServer} uid={uid} uidError={uidError} uidChecking={uidChecking} uidNickname={uidNickname} uidCheckError={uidCheckError} uidVerifiedFor={uidVerifiedFor} payment={payment} error={error} setUid={setUid} onBack={stepBack} onUidContinue={continueFromUid} onPaymentSelect={choosePayment} onPaymentContinue={continueFromPayment} />}
+        {!menuOpen && screen !== 'catalog' && <OrderScreen balance={balance} baseTotal={total} screen={screen} store={store} recents={recents[store]} submitting={submitting} t={t} language={language} selectedItems={selectedItems} totalLabel={totalLabel} exactTjs={String(effectiveTotal)} server={server} setServer={setServer} uid={uid} uidError={uidError} uidChecking={uidChecking} uidNickname={uidNickname} uidCheckError={uidCheckError} uidVerifiedFor={uidVerifiedFor} payment={payment} error={error} setUid={setUid} onBack={stepBack} onUidContinue={continueFromUid} onPaymentSelect={choosePayment} onPaymentContinue={continueFromPayment} />}
 
       </main>
 
@@ -1136,6 +1171,7 @@ const totalLabel = showPrice(effectiveTotal);
       {ordersOpen && <OrdersPanel api={ASTJ_API} initData={initData} language={language} orders={orders} stats={orderStats} onStats={setOrderStats} focusId={focusOrder} onClose={() => { setOrdersOpen(false); setFocusOrder(null); }} onNewOrder={() => { setOrdersOpen(false); setFocusOrder(null); setMenuOpen(false); resetOrder(); }} onProblem={(id) => { setSupportOrder(id); openSupport(); }} onSync={syncOrders} onRepeat={(id) => void repeatOrder(id)} />}
       {supportOpen && <SupportPanel api={ASTJ_API} initData={initData} language={language} orderId={supportOrder} initialView={supportInitialView} onClose={() => { setSupportOpen(false); setSupportOrder(null); }} />}
       {settingsOpen && <SettingsPanel currency={currency} setCurrency={setCurrency} onSupport={() => openSupport()} language={language} t={t} musicEnabled={musicEnabled} animEnabled={animEnabled} setAnimEnabled={setAnimEnabled} openFaq={openFaq} setLanguage={setLanguage} setMusicEnabled={setMusicEnabled} setOpenFaq={setOpenFaq} onClose={() => setSettingsOpen(false)} />}
+      {profile && <Profile initData={initData} language={language} balance={balance} initialView={profile} isAdmin={isAdmin} onBalance={setBalance} onRefresh={refreshBalance} onAdmin={() => { setProfile(null); setAdminOpen(true); }} onOrders={() => { setProfile(null); setFocusOrder(null); setOrdersOpen(true); }} onClose={() => setProfile(null)} onTopupSent={(price) => { const text = WALLET_TEXT[language]; showChatPopup(text.createdTitle, text.createdText.replace('{amount}', price.toFixed(2)), () => { setProfile(null); openBotChat(); }); }} />}
       {adminOpen && isAdmin && <AdminPanel t={t} language={language} initData={initData} catalog={catalog} heroImages={heroImages} onCatalog={applyCatalog} onClose={() => setAdminOpen(false)} />}
       <ReviewModal api={ASTJ_API} initData={initData} t={t} paused={adminOpen || screen === 'payment'} />
       {needSubscribe && <SubscribeGate language={language} onCheck={checkSubscription} />}
@@ -1164,7 +1200,7 @@ function PlusIcon() {
   return <span className="plus-icon">+</span>;
 }
 
-type OrderScreenProps = {
+type OrderScreenProps = { balance: number | null; baseTotal: number;
   screen: Exclude<Screen, 'catalog' | 'confirmation'>;
   store: StoreId;
   recents: string[];
@@ -1191,10 +1227,12 @@ type OrderScreenProps = {
   onPaymentContinue: () => void;
 };
 
-function OrderScreen({ screen, store, recents, submitting, t, language, selectedItems, totalLabel, exactTjs, server, setServer, uid, uidError, uidChecking, uidNickname, uidCheckError, uidVerifiedFor, payment, error, setUid, onBack, onUidContinue, onPaymentSelect, onPaymentContinue }: OrderScreenProps) {
+function OrderScreen({ balance, baseTotal, screen, store, recents, submitting, t, language, selectedItems, totalLabel, exactTjs, server, setServer, uid, uidError, uidChecking, uidNickname, uidCheckError, uidVerifiedFor, payment, error, setUid, onBack, onUidContinue, onPaymentSelect, onPaymentContinue }: OrderScreenProps) {
   const step = screen === 'uid' ? 1 : 2;
   const isTelegram = store === 'telegram';
   const isBloodStrike = store === 'bloodstrike';
+  const wallet = WALLET_TEXT[language];
+  const enough = balance !== null && toDirams(balance) >= toDirams(baseTotal);
   return <section className="order-screen"><div className="order-header"><button className="back-button" type="button" onClick={onBack}><ArrowLeft size={18} /> {t('back')}</button><span className="step-count">0{step} / 03</span></div><div className="order-layout"><div className="order-copy"><p className="eyebrow"><Sparkles size={14} /> {t('orderSummary')}</p><h1>{screen === 'uid' ? t(isTelegram ? 'tgUserTitle' : 'uidTitle') : t('paymentTitle')}</h1><p>{screen === 'uid' ? t(isTelegram ? 'tgUserHint' : store === 'pubg' ? 'pubgUidHint' : isBloodStrike ? 'bloodstrikeUidHint' : store === 'oxide' ? 'oxideUidHint' : store === 'wuwa' ? 'wuwaUidHint' : 'uidHint') : t('paymentHint')}</p><div className="order-summary-card"><div className="summary-label"><Clipboard size={15} /> {t('orderSummary')}</div>{screen === 'payment' ? [
     [t('rowService'), STORE_LABELS[store]],
     [t('rowPack'), selectedItems.map(({ product, quantity }) => product.key === STAR_KEY ? product.name[language] : `${product.name[language]} × ${quantity}`).join(', ')],
@@ -1204,13 +1242,13 @@ function OrderScreen({ screen, store, recents, submitting, t, language, selected
     [t('rowPrice'), showPrice(selectedItems.reduce((sum, { product, quantity }) => sum + lineTotal(product, quantity), 0))],
   ].map(([label, value]) => <div className="summary-line summary-detail" key={label}><span>{label}</span><strong>{value}</strong></div>) : selectedItems.map(({ product, quantity }) => <div className="summary-line" key={product.key}><span>{product.name[language]} × {quantity}</span><strong>{showPrice(lineTotal(product, quantity))}</strong></div>)}<div className="summary-total"><span>{t('total')}</span><strong>{totalLabel}</strong></div></div></div><div className="order-card">
     {screen === 'uid' && <div className="form-stack"><label className="field-label" htmlFor="player-uid">{isTelegram ? t('tgUserLabel') : 'UID'}</label><div className={`input-wrap ${uidError ? 'has-error' : ''}`}>{isTelegram ? <AtSign size={18} /> : <UserRound size={18} />}{isTelegram ? <input id="player-uid" type="text" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={60} value={uid} onChange={(event) => setUid(event.target.value.replace(/\s/g, ''))} placeholder={t('tgUserPlaceholder')} autoFocus /> : <input id="player-uid" inputMode={store === 'oxide' ? 'text' : 'numeric'} autoCapitalize="characters" autoCorrect="off" spellCheck={false} maxLength={maxIdLength(store)} value={uid} onChange={(event) => setUid(cleanPlayerId(store, event.target.value))} placeholder={t('uidPlaceholder')} autoFocus />}</div>{uidError && <p className="field-error"><CircleAlert size={14} /> {uidError}</p>}{!isTelegram && uid.length > 0 && <div className="uid-check-box" style={{ border: `1px solid ${uidNickname ? 'rgba(34,197,94,.60)' : 'rgba(234,179,8,.65)'}`, background: uidNickname ? 'rgba(34,197,94,.10)' : 'rgba(234,179,8,.10)', color: uidNickname ? '#16a34a' : '#ca8a04', borderRadius: 12, padding: '11px 13px', fontSize: 13, lineHeight: 1.5 }} role="status" aria-live="polite">{uidChecking ? 'Санҷиши аккаунт...' : uidNickname ? <><Check size={16} /> Никнейм: <strong>{uidNickname}</strong></> : uidCheckError ? uidCheckError : isPlayerId(store, uid) ? 'Санҷиши аккаунт...' : t('uidRange').replace('{max}', String(maxIdLength(store)))}</div>}{store === 'wuwa' && <><span className="field-label">{t('serverLabel')}</span><div className="language-options">{WUWA_SERVERS.map((item) => <button className={server === item ? 'active' : ''} type="button" key={item} aria-pressed={server === item} onClick={() => setServer(item)}>{item}{server === item && <Check size={15} />}</button>)}</div></>}{recents.length > 0 && <div className="recent-recipients"><span>{t('recentRecipients')}</span><div>{recents.map((item) => <button type="button" key={item} className={uid === item ? 'active' : ''} onClick={() => setUid(item)}>{isTelegram ? `@${item}` : item}</button>)}</div></div>}<button className="primary-button full" type="button" disabled={isTelegram ? false : nicknameOptional(store) ? !isPlayerId(store, uid.trim()) || (store === 'wuwa' && !server) : uidChecking || !uidNickname || uidVerifiedFor !== uid.trim()} onClick={onUidContinue}>{uidChecking && !nicknameOptional(store) ? 'Санҷиши UID…' : t('continue')} <ArrowRight size={17} /></button></div>}
-    {screen === 'payment' && <div className="form-stack"><PaymentOption method="alif" selected={payment === 'alif'} icon={<img src={assetUrl('products/payment-alif.webp')} alt="" />} label={t('payAlif')} onClick={() => onPaymentSelect('alif')} /><PaymentOption method="dc" selected={payment === 'dc'} icon={<img src={assetUrl('products/payment-dc.webp')} alt="" />} label={t('payDC')} onClick={() => onPaymentSelect('dc')} /><PaymentOption method="other" selected={payment === 'other'} icon={<Banknote size={22} />} label={t('payOther')} onClick={() => onPaymentSelect('other')} /><div className="payment-reminder"><Info size={16} /><span>{t('exactAmount')} <strong>{money(Number.parseFloat(exactTjs))} TJS</strong>{isConverted() && ` (≈ ${totalLabel})`}</span></div>{error && <p className="field-error"><CircleAlert size={14} /> {error}</p>}<button className="primary-button full" type="button" disabled={!payment || submitting} onClick={() => void onPaymentContinue()}>{submitting ? t('sending') : t('continueToPay')} <ArrowRight size={17} /></button></div>}
+    {screen === 'payment' && <div className="form-stack"><PaymentOption method="balance" selected={payment === 'balance'} disabled={!enough} icon={<WalletCards size={22} />} label={`${wallet.payBalance} · ${balance === null ? '—' : balance.toFixed(2)} ${currencyName(language)}${balance !== null && !enough ? ` (${wallet.notEnough})` : ''}`} onClick={() => onPaymentSelect('balance')} /><PaymentOption method="alif" selected={payment === 'alif'} icon={<img src={assetUrl('products/payment-alif.webp')} alt="" />} label={t('payAlif')} onClick={() => onPaymentSelect('alif')} /><PaymentOption method="dc" selected={payment === 'dc'} icon={<img src={assetUrl('products/payment-dc.webp')} alt="" />} label={t('payDC')} onClick={() => onPaymentSelect('dc')} /><PaymentOption method="other" selected={payment === 'other'} icon={<Banknote size={22} />} label={t('payOther')} onClick={() => onPaymentSelect('other')} /><div className="payment-reminder"><Info size={16} />{payment === 'balance' ? <span>{wallet.fromBalance} <strong>{money(baseTotal)} TJS</strong></span> : <span>{t('exactAmount')} <strong>{money(Number.parseFloat(exactTjs))} TJS</strong>{isConverted() && ` (≈ ${totalLabel})`}</span>}</div>{error && <p className="field-error"><CircleAlert size={14} /> {error}</p>}<button className="primary-button full" type="button" disabled={!payment || submitting} onClick={() => void onPaymentContinue()}>{submitting ? t('sending') : payment === 'balance' ? wallet.pay : t('continueToPay')} <ArrowRight size={17} /></button></div>}
   </div></div></section>;
 }
 
-type PaymentOptionProps = { method: PaymentMethod; selected: boolean; icon: ReactNode; label: string; onClick: () => void };
-function PaymentOption({ method, selected, icon, label, onClick }: PaymentOptionProps) {
-  return <button className={`payment-option payment-${method} ${selected ? 'selected' : ''}`} type="button" onClick={onClick}><span className="payment-icon">{icon}</span><span>{label}</span><span className="payment-check">{selected ? <Check size={16} /> : <ChevronRight size={17} />}</span></button>;
+type PaymentOptionProps = { method: PaymentMethod; selected: boolean; icon: ReactNode; label: string; onClick: () => void; disabled?: boolean };
+function PaymentOption({ method, selected, icon, label, onClick, disabled }: PaymentOptionProps) {
+  return <button className={`payment-option payment-${method} ${selected ? 'selected' : ''}`} type="button" disabled={disabled} onClick={onClick}><span className="payment-icon">{icon}</span><span>{label}</span><span className="payment-check">{selected ? <Check size={16} /> : <ChevronRight size={17} />}</span></button>;
 }
 
 type SettingsPanelProps = { currency: (typeof CURRENCIES)[number]; setCurrency: (value: (typeof CURRENCIES)[number]) => void; language: Language; t: (key: string) => string; animEnabled: boolean; setAnimEnabled: (enabled: boolean) => void; musicEnabled: boolean; openFaq: number | null; setLanguage: (language: Language) => void; setMusicEnabled: (enabled: boolean) => void; setOpenFaq: (index: number | null) => void; onClose: () => void; onSupport: () => void };

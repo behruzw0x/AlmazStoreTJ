@@ -1,13 +1,6 @@
 import { useState } from 'react';
 import { ChevronRight } from 'lucide-react';
-
-type TelegramUser = { id?: number; first_name?: string; last_name?: string; photo_url?: string };
-
-// Маълумоти профили корбар аз Telegram (танҳо барои намоиш).
-function readUser(): TelegramUser | undefined {
-  const app = window.Telegram?.WebApp as { initDataUnsafe?: { user?: TelegramUser } } | undefined;
-  return app?.initDataUnsafe?.user;
-}
+import { readUser, fullName } from './telegramUser';
 
 const GREETINGS = {
   tj: ['Шаб ба хайр', 'Субҳ ба хайр', 'Рӯз ба хайр', 'Шом ба хайр'],
@@ -23,7 +16,7 @@ function greeting(language: keyof typeof GREETINGS): string {
 export default function UserBadge({ onClick, admin, adminLabel, language }: { onClick: () => void; admin: boolean; adminLabel: string; language: 'tj' | 'ru' | 'en' }) {
   const [user] = useState(readUser);
   const [photoFailed, setPhotoFailed] = useState(false);
-  const name = [user?.first_name, user?.last_name].filter(Boolean).join(' ') || 'AlmazStoreTJ';
+  const name = fullName(user);
   const initial = Array.from(name.trim())[0] ?? 'A';
 
   return (
@@ -51,7 +44,7 @@ export default function UserBadge({ onClick, admin, adminLabel, language }: { on
         <strong>{greeting(language)},</strong>
         <small>{name}</small>
       </span>
-      {admin && <ChevronRight className="user-badge-open" size={15} />}
+      <ChevronRight className="user-badge-open" size={15} />
     </button>
   );
 }

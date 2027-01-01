@@ -1,31 +1,21 @@
 import { ArrowRight, BookOpen, Sparkles, X, ShieldCheck, CreditCard, Gamepad2 } from 'lucide-react';
 import { useState } from 'react';
-import type { CSSProperties } from 'react';
 import { assetUrl } from './assets';
 import StoreFooter from './StoreFooter';
-import BannerIcons from './BannerIcons';
+import BalanceCard from './BalanceCard';
 import { STORES, STORE_LABELS } from './catalog';
 import type { StoreId } from './catalog';
 
-type Props = { t: (key: string) => string; onSelect: (store: StoreId) => void; language: 'tj' | 'ru' | 'en'; onAgent: () => void };
+type Props = { t: (key: string) => string; onSelect: (store: StoreId) => void; language: 'tj' | 'ru' | 'en'; onAgent: () => void; balance: number | null; onTopup: () => void };
 
 const SUBTITLE: Record<StoreId, string> = { freefire: 'storeFreefireSub', pubg: 'storePubgSub', bloodstrike: 'storeBloodStrikeSub', oxide: 'storeOxideSub', wuwa: 'storeWuwaSub', telegram: 'storeTelegramSub' };
 
-// Баннери солинавӣ. Барои хомӯш кардан блоки "ny-banner"-ро дар поён нест кунед.
-const NEW_YEAR = {
-  tj: ['2027-ро бо хизматрасонии мо', 'дурахшонтар созед!', 'Ҳама дар як ҷо!'],
-  ru: ['Сделайте 2027 год', 'ярче с нашим сервисом!', 'Всё в одном месте!'],
-  en: ['Make 2027 shine', 'brighter with our service!', 'All in one place!'],
-} as const;
 const CARDS = {
   tj: { guide: ['Чӣ тавр фармоиш диҳем?', '4 қадами оддӣ', 'ДАСТУР'], agent: ['Зеҳни сунъӣ омад!', 'ASTJ Agent', 'НАВ'] },
   ru: { guide: ['Как оформить заказ?', '4 простых шага', 'ГАЙД'], agent: ['ИИ уже здесь!', 'ASTJ Agent', 'НОВОЕ'] },
   en: { guide: ['How to order?', '4 simple steps', 'GUIDE'], agent: ['AI has arrived!', 'ASTJ Agent', 'NEW'] },
 } as const;
-// Искраҳо: [ҷой (%), таъхир (с), давомнокӣ (с), майл ба паҳлу (px)]
-const SPARKS = [[6, 0, 2.6, 10], [13, 1.4, 3.1, -8], [21, .7, 2.3, 6], [29, 2.1, 2.8, -12], [37, .3, 3.3, 9], [45, 1.7, 2.5, -6], [53, .9, 3, 12], [61, 2.4, 2.4, -9], [69, .5, 2.9, 7], [77, 1.9, 2.2, -11], [85, 1.1, 3.2, 8], [93, .2, 2.7, -7]];
-
-export default function StoreMenu({ t, onSelect, language, onAgent }: Props) {
+export default function StoreMenu({ t, onSelect, language, onAgent, balance, onTopup }: Props) {
   const [guideOpen, setGuideOpen] = useState(false);
   const guide = {
     tj: { title: 'Чӣ тавр фармоиш додан', steps: [['Мағоза ва бастаро интихоб кунед', 'Аввал яке аз шаш мағозаро кушоед, баъд маҳсулот ё бастаи лозимаро интихоб намоед.'], ['Маълумоти қабулкунандаро ворид кунед', 'UID ё маълумоти қабулкунандаро бодиққат нависед. Мо ҳеҷ вақт логин ва пароли аккаунтатонро намепурсем.'], ['Усули пардохтро интихоб кунед', 'Яке аз усулҳои дастрасро интихоб кунед ва ба қадами пардохт гузаред.'], ['Пардохт кунед ва чекро фиристед', 'Маблағи дақиқро пардохт карда, акси чекро ба чати бот фиристед.'] ] },
@@ -41,16 +31,7 @@ export default function StoreMenu({ t, onSelect, language, onAgent }: Props) {
   return (
     <section className="store-menu" aria-label={t('chooseStore')}>
       <div className="store-news">
-        <div className="card-host">
-          <div className="ny-banner">
-            <span className="ny-sparks" aria-hidden="true">{SPARKS.map(([x, delay, time, drift], i) => <b key={i} style={{ left: `${x}%`, animationDelay: `${delay}s`, animationDuration: `${time}s`, '--drift': `${drift}px` } as CSSProperties} />)}</span>
-            <img className="ny-photo" src={assetUrl('banner-bg.webp')} alt="" />
-            <i className="ny-star ny-star-left" aria-hidden="true" /><i className="ny-star ny-star-left-small" aria-hidden="true" />
-            <BannerIcons />
-            <p>{NEW_YEAR[language][0]}<strong>{NEW_YEAR[language][1]}</strong><em>{NEW_YEAR[language][2]}</em></p>
-            <i className="ny-star ny-star-right" aria-hidden="true" /><i className="ny-star ny-star-right-small" aria-hidden="true" />
-          </div>
-          </div>
+        <BalanceCard language={language} balance={balance} onTopup={onTopup} />
         <div className="news-pair">
           <button className="store-news-card guide-news" type="button" onClick={() => setGuideOpen(true)}>
             <span className="store-news-icon"><BookOpen size={21} /></span>
