@@ -23,7 +23,6 @@
 .brand-lockup.user-badge.is-admin { flex: 0 1 auto; margin-right: auto; padding: 5px 10px 5px 5px; border: 1px solid rgba(255, 200, 61, .34); border-radius: 999px; background: linear-gradient(120deg, rgba(255, 200, 61, .12), rgba(13, 23, 42, .84) 65%); }
 .is-admin .user-avatar img, .is-admin .user-initial { border-color: #ffc83d; }
 .admin-crown { position: absolute; top: -13px; right: -8px; width: 27px; height: 21px; transform: rotate(20deg); filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .45)); }
-.user-badge-open { flex: none; color: #ffc83d; }
 
 /* PUBG: Spe-Packs */
 .pack-nav { display: flex; gap: 7px; margin: 0 0 6px; overflow-x: auto; scrollbar-width: none; }

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import type { CSSProperties, PointerEvent } from 'react';
-import { Plus } from 'lucide-react';
+import { ArrowLeftRight, Plus } from 'lucide-react';
 import { assetUrl } from './assets';
 import type { Language } from './catalog';
 import { readUser, fullName } from './telegramUser';
@@ -11,7 +11,7 @@ import './wallet.css';
 const SPARKS = [[6, 0, 2.6, 10], [13, 1.4, 3.1, -8], [21, .7, 2.3, 6], [29, 2.1, 2.8, -12], [37, .3, 3.3, 9], [45, 1.7, 2.5, -6], [53, .9, 3, 12], [61, 2.4, 2.4, -9], [69, .5, 2.9, 7], [77, 1.9, 2.2, -11], [85, 1.1, 3.2, 8], [93, .2, 2.7, -7]];
 const MAX_TILT = 12; // дараҷа — рӯйи дигари корт ҳеҷ гоҳ намебарояд
 
-export default function BalanceCard({ language, balance, onTopup }: { language: Language; balance: number | null; onTopup: () => void }) {
+export default function BalanceCard({ language, balance, hidden, onTopup, onTransfer }: { language: Language; balance: number | null; hidden: boolean; onTopup: () => void; onTransfer: () => void }) {
   const text = WALLET_TEXT[language];
   const [user] = useState(readUser);
   const [tilt, setTilt] = useState(0);
@@ -38,11 +38,14 @@ export default function BalanceCard({ language, balance, onTopup }: { language: 
           </div>
           <div className="balance-amount">
             <span>{text.yourBalance}</span>
-            <strong>{balance === null ? '—' : balance.toFixed(2)} <i>{currencyName(language)}</i></strong>
+            <strong>{hidden ? '••••' : balance === null ? '—' : balance.toFixed(2)} <i>{currencyName(language)}</i></strong>
           </div>
           <div className="balance-bottom">
             <div><span className="balance-number">{number}</span><small>{fullName(user)}</small></div>
-            <button type="button" onClick={onTopup}><Plus size={16} strokeWidth={3} />{text.topup}</button>
+            <div className="balance-actions">
+              <button className="balance-transfer" type="button" onClick={onTransfer}><ArrowLeftRight size={16} strokeWidth={3} />{text.send}</button>
+              <button type="button" onClick={onTopup}><Plus size={16} strokeWidth={3} />{text.topup}</button>
+            </div>
           </div>
         </div>
       </div>

@@ -53,7 +53,7 @@ export function useBalance(initData: string, ready: boolean, menuVisible: boolea
 export const WALLET_TEXT = {
   tj: {
     yourBalance: 'Баланси шумо', topup: 'Пур кардан', topupRow: 'Пуркунӣ', history: 'Таърихи амалиётҳо', orders: 'Фармоишҳои ман', admin: 'Панели админ', back: 'Қафо',
-    transfer: 'Интиқоли маблағ', balance: 'Баланс', recipient: 'Чат ID-и қабулкунанда', paste: 'Гузоштан', pasteHint: 'Майдонро дароз пахш карда гузоред.',
+    transfer: 'Интиқоли маблағ', balance: 'Баланс', recipient: 'Чат ID-и қабулкунанда', send: 'Интиқол', share: 'Ба дӯстон фиристодан', commentShort: 'Комментария', time: 'Вақт', receipt: 'Чеки интиқол', charged: 'Гирифта шуд', stamp: 'ИҶРО ШУД', again: 'Интиқоли нав', hideBalance: 'Пинҳон кардани баланс', hideBalanceHint: 'Дар экран •••• намоён мешавад', device: 'Дастгоҳ', homeScreen: 'Илова ба экрани асосӣ', homeScreenHint: 'Мағозаро бо як пахш кушоед', clearIds: 'Тоза кардани ID-ҳои захирашуда', clearIdsHint: 'ID ва username-ҳои фармоишҳои пештара', clearConfirm: 'Барои тасдиқ боз пахш кунед', cleared: 'Тоза шуд',
     amount: 'Маблағ', amountMin: 'Маблағ (ҳадди ақал 1 смн)', all: 'Ҳамааш', comment: 'Комментария (ихтиёрӣ)', fee: 'Комиссия - 1%', total: 'Гирифта мешавад', pay: 'Пардохт',
     checking: 'Санҷиш…', to: 'Қабулкунанда', sent: 'Маблағ фиристода шуд.',
     topupAmount: 'Маблағ (ҳадди ақал 2 смн)', method: 'Усули пардохт', next: 'Идома', other: 'Дигар бонкҳо',
@@ -66,7 +66,7 @@ export const WALLET_TEXT = {
   },
   ru: {
     yourBalance: 'Ваш баланс', topup: 'Пополнить', topupRow: 'Пополнение', history: 'История операций', orders: 'Мои заказы', admin: 'Панель админа', back: 'Назад',
-    transfer: 'Перевод средств', balance: 'Баланс', recipient: 'Chat ID получателя', paste: 'Вставить', pasteHint: 'Долгое нажатие по полю → вставить.',
+    transfer: 'Перевод средств', balance: 'Баланс', recipient: 'Chat ID получателя', send: 'Перевод', share: 'Поделиться с друзьями', commentShort: 'Комментарий', time: 'Время', receipt: 'Чек перевода', charged: 'Списано', stamp: 'ВЫПОЛНЕНО', again: 'Новый перевод', hideBalance: 'Скрыть баланс', hideBalanceHint: 'На экране будет ••••', device: 'Устройство', homeScreen: 'Добавить на главный экран', homeScreenHint: 'Открывайте магазин одним нажатием', clearIds: 'Удалить сохранённые ID', clearIdsHint: 'ID и username из прошлых заказов', clearConfirm: 'Нажмите ещё раз для подтверждения', cleared: 'Удалено',
     amount: 'Сумма', amountMin: 'Сумма (минимум 1 смн)', all: 'Всё', comment: 'Комментарий (необязательно)', fee: 'Комиссия - 1%', total: 'Будет списано', pay: 'Оплатить',
     checking: 'Проверка…', to: 'Получатель', sent: 'Перевод отправлен.',
     topupAmount: 'Сумма (минимум 2 смн)', method: 'Способ оплаты', next: 'Продолжить', other: 'Другие банки',
@@ -79,7 +79,7 @@ export const WALLET_TEXT = {
   },
   en: {
     yourBalance: 'Your balance', topup: 'Top up', topupRow: 'Top up', history: 'Transaction history', orders: 'My orders', admin: 'Admin panel', back: 'Back',
-    transfer: 'Send money', balance: 'Balance', recipient: 'Recipient chat ID', paste: 'Paste', pasteHint: 'Long-press the field and paste.',
+    transfer: 'Send money', balance: 'Balance', recipient: 'Recipient chat ID', send: 'Send', share: 'Share with friends', commentShort: 'Comment', time: 'Time', receipt: 'Transfer receipt', charged: 'Charged', stamp: 'COMPLETED', again: 'New transfer', hideBalance: 'Hide balance', hideBalanceHint: 'Shows •••• on screen', device: 'Device', homeScreen: 'Add to home screen', homeScreenHint: 'Open the store in one tap', clearIds: 'Clear saved IDs', clearIdsHint: 'IDs and usernames from past orders', clearConfirm: 'Tap again to confirm', cleared: 'Cleared',
     amount: 'Amount', amountMin: 'Amount (min 1 TJS)', all: 'All', comment: 'Comment (optional)', fee: 'Fee - 1%', total: 'Total charged', pay: 'Pay',
     checking: 'Checking…', to: 'Recipient', sent: 'Money sent.',
     topupAmount: 'Amount (min 2 TJS)', method: 'Payment method', next: 'Continue', other: 'Other banks',

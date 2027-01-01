@@ -6,7 +6,7 @@ import BalanceCard from './BalanceCard';
 import { STORES, STORE_LABELS } from './catalog';
 import type { StoreId } from './catalog';
 
-type Props = { t: (key: string) => string; onSelect: (store: StoreId) => void; language: 'tj' | 'ru' | 'en'; onAgent: () => void; balance: number | null; onTopup: () => void };
+type Props = { t: (key: string) => string; onSelect: (store: StoreId) => void; language: 'tj' | 'ru' | 'en'; onAgent: () => void; balance: number | null; hideBalance: boolean; onTopup: () => void; onTransfer: () => void };
 
 const SUBTITLE: Record<StoreId, string> = { freefire: 'storeFreefireSub', pubg: 'storePubgSub', bloodstrike: 'storeBloodStrikeSub', oxide: 'storeOxideSub', wuwa: 'storeWuwaSub', telegram: 'storeTelegramSub' };
 
@@ -15,7 +15,7 @@ const CARDS = {
   ru: { guide: ['Как оформить заказ?', '4 простых шага', 'ГАЙД'], agent: ['ИИ уже здесь!', 'ASTJ Agent', 'НОВОЕ'] },
   en: { guide: ['How to order?', '4 simple steps', 'GUIDE'], agent: ['AI has arrived!', 'ASTJ Agent', 'NEW'] },
 } as const;
-export default function StoreMenu({ t, onSelect, language, onAgent, balance, onTopup }: Props) {
+export default function StoreMenu({ t, onSelect, language, onAgent, balance, hideBalance, onTopup, onTransfer }: Props) {
   const [guideOpen, setGuideOpen] = useState(false);
   const guide = {
     tj: { title: 'Чӣ тавр фармоиш додан', steps: [['Мағоза ва бастаро интихоб кунед', 'Аввал яке аз шаш мағозаро кушоед, баъд маҳсулот ё бастаи лозимаро интихоб намоед.'], ['Маълумоти қабулкунандаро ворид кунед', 'UID ё маълумоти қабулкунандаро бодиққат нависед. Мо ҳеҷ вақт логин ва пароли аккаунтатонро намепурсем.'], ['Усули пардохтро интихоб кунед', 'Яке аз усулҳои дастрасро интихоб кунед ва ба қадами пардохт гузаред.'], ['Пардохт кунед ва чекро фиристед', 'Маблағи дақиқро пардохт карда, акси чекро ба чати бот фиристед.'] ] },
@@ -31,7 +31,7 @@ export default function StoreMenu({ t, onSelect, language, onAgent, balance, onT
   return (
     <section className="store-menu" aria-label={t('chooseStore')}>
       <div className="store-news">
-        <BalanceCard language={language} balance={balance} onTopup={onTopup} />
+        <BalanceCard language={language} balance={balance} hidden={hideBalance} onTopup={onTopup} onTransfer={onTransfer} />
         <div className="news-pair">
           <button className="store-news-card guide-news" type="button" onClick={() => setGuideOpen(true)}>
             <span className="store-news-icon"><BookOpen size={21} /></span>

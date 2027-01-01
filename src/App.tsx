@@ -49,12 +49,17 @@ import {
   UserRound,
   WalletCards,
   X,
+  EyeOff,
+  Smartphone,
+  SquarePlus,
+  Trash2,
 } from 'lucide-react';
 import AdminPanel from './AdminPanel';
 import { assetUrl } from './assets';
 import { isPlayerId, maxIdLength, cleanPlayerId, WUWA_SERVERS, nicknameOptional, showPrice, setShownCurrency, isConverted, CURRENCIES,
   ASTJ_API,
   DEFAULT_PRODUCTS,
+  RECENT_KEYS,
   PACK_GROUPS,
   STORE_CATEGORIES,
   STORE_LABELS,
@@ -142,6 +147,7 @@ const translations: Record<Language, Record<string, string>> = {
     continue: 'Идома',
     back: 'Бозгашт',
     settings: 'Танзимот',
+    profile: 'Профил',
     effects: 'Эффект',
     language: 'Забон',
     anim: 'Анимацияи баланд',
@@ -235,6 +241,7 @@ const translations: Record<Language, Record<string, string>> = {
     continue: 'Продолжить',
     back: 'Назад',
     settings: 'Настройки',
+    profile: 'Профиль',
     effects: 'Эффект',
     language: 'Язык',
     anim: 'Яркие анимации',
@@ -328,6 +335,7 @@ const translations: Record<Language, Record<string, string>> = {
     continue: 'Continue',
     back: 'Back',
     settings: 'Settings',
+    profile: 'Profile',
     effects: 'Effects',
     language: 'Language',
     anim: 'Rich animations',
@@ -495,6 +503,8 @@ function App() {
   const [payment, setPayment] = useState<PaymentMethod | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [hideBalance, setHideBalance] = useState(() => getStored('almaz_hide_balance', '0') === '1');
+  useEffect(() => { setStored('almaz_hide_balance', hideBalance ? '1' : '0'); }, [hideBalance]);
   const [ordersOpen, setOrdersOpen] = useState(() => new URLSearchParams(window.location.search).get('tgWebAppStartParam') === 'orders'
     || getTelegramApp()?.initDataUnsafe?.start_param === 'orders');
   const [needSubscribe, setNeedSubscribe] = useState(false);
@@ -1057,6 +1067,18 @@ const totalLabel = showPrice(payment === 'balance' ? total : effectiveTotal);
     }
   };
 
+  const clearSavedIds = (): void => {
+    (Object.keys(RECENT_KEYS) as StoreId[]).forEach((id) => saveRecents(id, []));
+    setRecents({ freefire: [], pubg: [], bloodstrike: [], oxide: [], wuwa: [], telegram: [] });
+  };
+
+  const shareStore = (): void => {
+    const link = `https://t.me/share/url?url=${encodeURIComponent(BOT_LINK)}&text=${encodeURIComponent('AlmazStoreTJ')}`;
+    const app = getTelegramApp();
+    if (app?.openTelegramLink) app.openTelegramLink(link);
+    else window.open(link, '_blank', 'noopener');
+  };
+
   const resetOrder = (): void => {
     setSelectionByStore((current) => ({ ...current, [store]: {} }));
     setUid('');
@@ -1092,7 +1114,7 @@ const totalLabel = showPrice(payment === 'balance' ? total : effectiveTotal);
     : [];
   const renderCard = (product: Product) => <ProductCard key={product.key} product={product} language={language} t={t} quantity={selection[product.key] ?? 0} onSelect={setSelectionForProduct} />;
 
-  const navIndex = supportOpen ? 2 : settingsOpen ? 3 : ordersOpen ? 1 : screen === 'catalog' ? 0 : -1;
+  const navIndex = supportOpen ? 2 : profile ? 3 : ordersOpen ? 1 : settingsOpen ? -1 : screen === 'catalog' ? 0 : -1;
 
   return (
     <div className={`app-shell store-${store}`}>
@@ -1101,7 +1123,7 @@ const totalLabel = showPrice(payment === 'balance' ? total : effectiveTotal);
       
       <audio ref={audioRef} src={assetUrl('freefire-bg.mp3')} preload="auto" loop aria-hidden="true" />
       <header className="site-header">
-        <UserBadge language={language} admin={isAdmin} adminLabel={t('adminPanel')} onClick={() => { setOrdersOpen(false); setSettingsOpen(false); setSupportOpen(false); setProfile('main'); }} />
+        <UserBadge language={language} admin={isAdmin} adminLabel={t('adminPanel')} />
         <div className="header-actions">
           {!menuOpen && <span className={`auth-status ${authStatus}`}><span className="status-dot" />{authStatus === 'ready' ? t('connected') : t('openInTelegram')}</span>}
           <select className="language-select" value={language} onChange={(event) => setLanguage(event.target.value as Language)} aria-label={t('language')}>
@@ -1112,7 +1134,7 @@ const totalLabel = showPrice(payment === 'balance' ? total : effectiveTotal);
       </header>
 
       <main className="main-content">
-        {menuOpen && <StoreMenu t={t} language={language} onSelect={enterStore} onAgent={() => openSupport('agent')} balance={balance} onTopup={() => setProfile('topup')} />}
+        {menuOpen && <StoreMenu t={t} language={language} onSelect={enterStore} onAgent={() => openSupport('agent')} balance={balance} hideBalance={hideBalance} onTopup={() => setProfile('topup')} onTransfer={() => setProfile('transfer')} />}
         {!menuOpen && screen === 'catalog' && <>
           <section className="hero-section" key={`hero-${store}`}>
             <div className="hero-copy">
@@ -1160,18 +1182,18 @@ const totalLabel = showPrice(payment === 'balance' ? total : effectiveTotal);
       <nav className="bottom-nav" aria-label="Primary navigation">
         
         <span className="nav-pill" aria-hidden="true" style={{ transform: `translateX(calc(${Math.max(navIndex, 0)} * (100% + 4px)))`, opacity: navIndex < 0 ? 0 : 1 }} />
-        <button type="button" className={navIndex === 0 ? 'active' : ''} onClick={() => { if (ordersOpen || settingsOpen || supportOpen) { setOrdersOpen(false); setSettingsOpen(false); setSupportOpen(false); } else { setMenuOpen(false); setScreen('catalog'); } }}>{menuOpen ? <House size={19} /> : isTelegram ? <Send size={19} /> : isPubg ? <Coins size={19} /> : isBloodStrike ? <Sparkles size={19} /> : store === 'oxide' ? <Coins size={19} /> : store === 'wuwa' ? <Sparkles size={19} /> : <Gem size={19} />}<span>{menuOpen ? t('home') : isTelegram ? STORE_LABELS.telegram : isPubg ? 'UC' : isBloodStrike ? 'Golds' : store === 'oxide' ? 'Coins' : store === 'wuwa' ? 'Lunite' : t('diamonds')}</span></button>
-        <button type="button" className={navIndex === 1 ? 'active' : ''} onClick={() => { setSettingsOpen(false); setSupportOpen(false); setFocusOrder(null); setOrdersOpen(true); }}><Package size={19} /><span>{t('orders')}</span></button>
-        <button type="button" className={navIndex === 2 ? 'active' : ''} onClick={() => openSupport()}><MessageCircle size={19} />{supportUnread && <i className="nav-dot" />}<span>{t('support')}</span></button>
-        <button type="button" className={navIndex === 3 ? 'active' : ''} onClick={() => { setOrdersOpen(false); setSupportOpen(false); setSettingsOpen(true); }}><Settings size={19} /><span>{t('settings')}</span></button>
+        <button type="button" className={navIndex === 0 ? 'active' : ''} onClick={() => { if (ordersOpen || settingsOpen || supportOpen || profile) { setProfile(null); setOrdersOpen(false); setSettingsOpen(false); setSupportOpen(false); } else { setMenuOpen(false); setScreen('catalog'); } }}>{menuOpen ? <House size={19} /> : isTelegram ? <Send size={19} /> : isPubg ? <Coins size={19} /> : isBloodStrike ? <Sparkles size={19} /> : store === 'oxide' ? <Coins size={19} /> : store === 'wuwa' ? <Sparkles size={19} /> : <Gem size={19} />}<span>{menuOpen ? t('home') : isTelegram ? STORE_LABELS.telegram : isPubg ? 'UC' : isBloodStrike ? 'Golds' : store === 'oxide' ? 'Coins' : store === 'wuwa' ? 'Lunite' : t('diamonds')}</span></button>
+        <button type="button" className={navIndex === 1 ? 'active' : ''} onClick={() => { setProfile(null); setSettingsOpen(false); setSupportOpen(false); setFocusOrder(null); setOrdersOpen(true); }}><Package size={19} /><span>{t('orders')}</span></button>
+        <button type="button" className={navIndex === 2 ? 'active' : ''} onClick={() => { setProfile(null); openSupport(); }}><MessageCircle size={19} />{supportUnread && <i className="nav-dot" />}<span>{t('support')}</span></button>
+        <button type="button" className={navIndex === 3 ? 'active' : ''} onClick={() => { setOrdersOpen(false); setSettingsOpen(false); setSupportOpen(false); setProfile('main'); }}><UserRound size={19} /><span>{t('profile')}</span></button>
       </nav>
 
       {hasSelection && !menuOpen && screen === 'catalog' && <div className="checkout-dock"><div><small>{t('orderSummary')}</small><strong>{selectedItems.length} · {totalLabel}</strong></div><button className="primary-button compact" type="button" onClick={continueFromCatalog}>{t('continue')} <ArrowRight size={16} /></button></div>}
 
       {ordersOpen && <OrdersPanel api={ASTJ_API} initData={initData} language={language} orders={orders} stats={orderStats} onStats={setOrderStats} focusId={focusOrder} onClose={() => { setOrdersOpen(false); setFocusOrder(null); }} onNewOrder={() => { setOrdersOpen(false); setFocusOrder(null); setMenuOpen(false); resetOrder(); }} onProblem={(id) => { setSupportOrder(id); openSupport(); }} onSync={syncOrders} onRepeat={(id) => void repeatOrder(id)} />}
       {supportOpen && <SupportPanel api={ASTJ_API} initData={initData} language={language} orderId={supportOrder} initialView={supportInitialView} onClose={() => { setSupportOpen(false); setSupportOrder(null); }} />}
-      {settingsOpen && <SettingsPanel currency={currency} setCurrency={setCurrency} onSupport={() => openSupport()} language={language} t={t} musicEnabled={musicEnabled} animEnabled={animEnabled} setAnimEnabled={setAnimEnabled} openFaq={openFaq} setLanguage={setLanguage} setMusicEnabled={setMusicEnabled} setOpenFaq={setOpenFaq} onClose={() => setSettingsOpen(false)} />}
-      {profile && <Profile initData={initData} language={language} balance={balance} initialView={profile} isAdmin={isAdmin} onBalance={setBalance} onRefresh={refreshBalance} onAdmin={() => { setProfile(null); setAdminOpen(true); }} onOrders={() => { setProfile(null); setFocusOrder(null); setOrdersOpen(true); }} onClose={() => setProfile(null)} onTopupSent={(price) => { const text = WALLET_TEXT[language]; showChatPopup(text.createdTitle, text.createdText.replace('{amount}', price.toFixed(2)), () => { setProfile(null); openBotChat(); }); }} />}
+      {settingsOpen && <SettingsPanel hideBalance={hideBalance} setHideBalance={setHideBalance} onClearIds={clearSavedIds} currency={currency} setCurrency={setCurrency} onSupport={() => openSupport()} language={language} t={t} musicEnabled={musicEnabled} animEnabled={animEnabled} setAnimEnabled={setAnimEnabled} openFaq={openFaq} setLanguage={setLanguage} setMusicEnabled={setMusicEnabled} setOpenFaq={setOpenFaq} onClose={() => setSettingsOpen(false)} />}
+      {profile && <Profile initData={initData} language={language} balance={balance} hideBalance={hideBalance} onShare={shareStore} initialView={profile} isAdmin={isAdmin} onBalance={setBalance} onRefresh={refreshBalance} onAdmin={() => { setProfile(null); setAdminOpen(true); }} onOrders={() => { setProfile(null); setFocusOrder(null); setOrdersOpen(true); }} onClose={() => setProfile(null)} onTopupSent={(price) => { const text = WALLET_TEXT[language]; showChatPopup(text.createdTitle, text.createdText.replace('{amount}', price.toFixed(2)), () => { setProfile(null); openBotChat(); }); }} />}
       {adminOpen && isAdmin && <AdminPanel t={t} language={language} initData={initData} catalog={catalog} heroImages={heroImages} onCatalog={applyCatalog} onClose={() => setAdminOpen(false)} />}
       <ReviewModal api={ASTJ_API} initData={initData} t={t} paused={adminOpen || screen === 'payment'} />
       {needSubscribe && <SubscribeGate language={language} onCheck={checkSubscription} />}
@@ -1251,10 +1273,14 @@ function PaymentOption({ method, selected, icon, label, onClick, disabled }: Pay
   return <button className={`payment-option payment-${method} ${selected ? 'selected' : ''}`} type="button" disabled={disabled} onClick={onClick}><span className="payment-icon">{icon}</span><span>{label}</span><span className="payment-check">{selected ? <Check size={16} /> : <ChevronRight size={17} />}</span></button>;
 }
 
-type SettingsPanelProps = { currency: (typeof CURRENCIES)[number]; setCurrency: (value: (typeof CURRENCIES)[number]) => void; language: Language; t: (key: string) => string; animEnabled: boolean; setAnimEnabled: (enabled: boolean) => void; musicEnabled: boolean; openFaq: number | null; setLanguage: (language: Language) => void; setMusicEnabled: (enabled: boolean) => void; setOpenFaq: (index: number | null) => void; onClose: () => void; onSupport: () => void };
-function SettingsPanel({ currency, setCurrency, onSupport, language, t, animEnabled, setAnimEnabled, musicEnabled, openFaq, setLanguage, setMusicEnabled, setOpenFaq, onClose }: SettingsPanelProps) {
+type SettingsPanelProps = { hideBalance: boolean; setHideBalance: (value: boolean) => void; onClearIds: () => void; currency: (typeof CURRENCIES)[number]; setCurrency: (value: (typeof CURRENCIES)[number]) => void; language: Language; t: (key: string) => string; animEnabled: boolean; setAnimEnabled: (enabled: boolean) => void; musicEnabled: boolean; openFaq: number | null; setLanguage: (language: Language) => void; setMusicEnabled: (enabled: boolean) => void; setOpenFaq: (index: number | null) => void; onClose: () => void; onSupport: () => void };
+function SettingsPanel({ hideBalance, setHideBalance, onClearIds, currency, setCurrency, onSupport, language, t, animEnabled, setAnimEnabled, musicEnabled, openFaq, setLanguage, setMusicEnabled, setOpenFaq, onClose }: SettingsPanelProps) {
+  const wallet = WALLET_TEXT[language];
+  const [clearStep, setClearStep] = useState(0);
+  const homeApp = window.Telegram?.WebApp as { isVersionAtLeast?: (version: string) => boolean; addToHomeScreen?: () => void } | undefined;
+  const canAddHome = Boolean(homeApp?.addToHomeScreen && homeApp.isVersionAtLeast?.('8.0'));
   const faqs = [{ q: t('faq1'), a: t('faq1a') }, { q: t('faq2'), a: t('faq2a') }, { q: t('faq3'), a: t('faq3a') }];
-  return <div className="overlay"><button className="overlay-backdrop" type="button" onClick={onClose} aria-label={t('close')} /><aside className="side-panel settings-panel"><div className="panel-header"><div><p className="eyebrow"><Settings size={14} /> {t('settings')}</p><h2>{t('settings')}</h2></div><button className="icon-button" type="button" onClick={onClose} aria-label={t('close')}><X size={18} /></button></div><div className="settings-content"><section className="settings-section"><h3><Languages size={16} /> {t('language')}</h3><div className="card-host"><div className="language-options">{(['tj', 'ru', 'en'] as Language[]).map((item) => <button className={language === item ? 'active' : ''} type="button" key={item} onClick={() => setLanguage(item)}>{item === 'tj' ? 'Тоҷикӣ' : item === 'ru' ? 'Русский' : 'English'}{language === item && <Check size={15} />}</button>)}</div></div></section><section className="settings-section"><h3><WalletCards size={16} /> {t('currencyTitle')}</h3><div className="language-options">{CURRENCIES.map((item) => <button className={currency === item ? 'active' : ''} type="button" key={item} onClick={() => setCurrency(item)}>{item}{currency === item && <Check size={15} />}</button>)}</div></section><section className="settings-section"><h3><Sparkles size={16} /> {t('effects')}</h3><SettingToggle icon={<Wand2 size={18} />} label={t('anim')} hint={t('animHint')} value={animEnabled} onChange={() => setAnimEnabled(!animEnabled)} /><SettingToggle icon={<Music2 size={18} />} label={t('music')} hint={HAS_LICENSED_AUDIO ? t('musicHint') : t('musicReady')} value={musicEnabled} onChange={() => setMusicEnabled(!musicEnabled)} /></section><section className="settings-section"><h3><CircleHelp size={16} /> {t('faq')}</h3>{faqs.map((faq, index) => <div className={`faq-row ${openFaq === index ? 'open' : ''}`} key={faq.q}><button type="button" onClick={() => setOpenFaq(openFaq === index ? null : index)}><span>{faq.q}</span><ChevronDown size={16} /></button>{openFaq === index && <p>{faq.a}</p>}</div>)}</section><section className="settings-links"><button className="settings-support" type="button" onClick={onSupport}><Headphones size={16} /> {t('support')}</button><a href={REVIEWS_LINK} target="_blank" rel="noreferrer"><MessageCircle size={16} /> {t('reviews')}</a><a href={RULES_LINK} target="_blank" rel="noreferrer"><ShieldCheck size={16} /> {t('productDetails')}</a></section></div></aside></div>;
+  return <div className="overlay"><button className="overlay-backdrop" type="button" onClick={onClose} aria-label={t('close')} /><aside className="side-panel settings-panel"><div className="panel-header"><div><p className="eyebrow"><Settings size={14} /> {t('settings')}</p><h2>{t('settings')}</h2></div><button className="icon-button" type="button" onClick={onClose} aria-label={t('close')}><X size={18} /></button></div><div className="settings-content"><section className="settings-section"><h3><Languages size={16} /> {t('language')}</h3><div className="card-host"><div className="language-options">{(['tj', 'ru', 'en'] as Language[]).map((item) => <button className={language === item ? 'active' : ''} type="button" key={item} onClick={() => setLanguage(item)}>{item === 'tj' ? 'Тоҷикӣ' : item === 'ru' ? 'Русский' : 'English'}{language === item && <Check size={15} />}</button>)}</div></div></section><section className="settings-section"><h3><WalletCards size={16} /> {t('currencyTitle')}</h3><div className="language-options">{CURRENCIES.map((item) => <button className={currency === item ? 'active' : ''} type="button" key={item} onClick={() => setCurrency(item)}>{item}{currency === item && <Check size={15} />}</button>)}</div></section><section className="settings-section"><h3><Sparkles size={16} /> {t('effects')}</h3><SettingToggle icon={<Wand2 size={18} />} label={t('anim')} hint={t('animHint')} value={animEnabled} onChange={() => setAnimEnabled(!animEnabled)} /><SettingToggle icon={<Music2 size={18} />} label={t('music')} hint={HAS_LICENSED_AUDIO ? t('musicHint') : t('musicReady')} value={musicEnabled} onChange={() => setMusicEnabled(!musicEnabled)} /></section><section className="settings-section"><h3><Smartphone size={16} /> {wallet.device}</h3><SettingToggle icon={<EyeOff size={18} />} label={wallet.hideBalance} hint={wallet.hideBalanceHint} value={hideBalance} onChange={() => setHideBalance(!hideBalance)} />{canAddHome && <button className="setting-toggle" type="button" onClick={() => homeApp?.addToHomeScreen?.()}><span className="setting-icon"><SquarePlus size={18} /></span><span className="setting-text"><strong>{wallet.homeScreen}</strong><small>{wallet.homeScreenHint}</small></span></button>}<button className="setting-toggle" type="button" onClick={() => { if (clearStep === 1) onClearIds(); setClearStep(clearStep === 0 ? 1 : 2); }}><span className="setting-icon"><Trash2 size={18} /></span><span className="setting-text"><strong>{wallet.clearIds}</strong><small>{clearStep === 0 ? wallet.clearIdsHint : clearStep === 1 ? wallet.clearConfirm : wallet.cleared}</small></span></button></section><section className="settings-section"><h3><CircleHelp size={16} /> {t('faq')}</h3>{faqs.map((faq, index) => <div className={`faq-row ${openFaq === index ? 'open' : ''}`} key={faq.q}><button type="button" onClick={() => setOpenFaq(openFaq === index ? null : index)}><span>{faq.q}</span><ChevronDown size={16} /></button>{openFaq === index && <p>{faq.a}</p>}</div>)}</section><section className="settings-links"><button className="settings-support" type="button" onClick={onSupport}><Headphones size={16} /> {t('support')}</button><a href={REVIEWS_LINK} target="_blank" rel="noreferrer"><MessageCircle size={16} /> {t('reviews')}</a><a href={RULES_LINK} target="_blank" rel="noreferrer"><ShieldCheck size={16} /> {t('productDetails')}</a></section></div></aside></div>;
 }
 
 type SettingToggleProps = { icon: ReactNode; label: string; hint: string; value: boolean; onChange: () => void };

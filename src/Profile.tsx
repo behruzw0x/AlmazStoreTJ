@@ -1,26 +1,31 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { ArrowLeft, Banknote, Check, ChevronRight, History, Package, Plus, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Banknote, Check, ChevronRight, Copy, History, Package, Plus, Share2, ShieldCheck } from 'lucide-react';
 import { assetUrl } from './assets';
 import type { Language } from './catalog';
 import { readUser, fullName } from './telegramUser';
 import { WALLET_TEXT, cleanAmount, currencyName, errorText, feeOf, fixed, maxSend, newRequestId, toDirams, walletApi } from './wallet';
 import type { WalletEntry } from './wallet';
+import './orders.css';
 import './wallet.css';
 
-export type ProfileView = 'main' | 'topup' | 'history';
+export type ProfileView = 'main' | 'topup' | 'history' | 'transfer';
 type Method = 'alif' | 'dc' | 'other';
 type Props = {
-  initData: string; language: Language; balance: number | null; initialView: ProfileView; isAdmin: boolean;
-  onBalance: (value: number) => void; onRefresh: () => void; onAdmin: () => void; onOrders: () => void; onClose: () => void; onTopupSent: (price: number) => void;
+  initData: string; language: Language; balance: number | null; hideBalance: boolean; initialView: ProfileView; isAdmin: boolean;
+  onBalance: (value: number) => void; onRefresh: () => void; onAdmin: () => void; onOrders: () => void; onClose: () => void; onTopupSent: (price: number) => void; onShare: () => void;
 };
 
-export default function Profile({ initData, language, balance, initialView, isAdmin, onBalance, onRefresh, onAdmin, onOrders, onClose, onTopupSent }: Props) {
+export default function Profile({ initData, language, balance, hideBalance, initialView, isAdmin, onBalance, onRefresh, onAdmin, onOrders, onClose, onTopupSent, onShare }: Props) {
   const text = WALLET_TEXT[language];
   const [view, setView] = useState<ProfileView>(initialView);
   const [user] = useState(readUser);
   const [photoFailed, setPhotoFailed] = useState(false);
   const name = fullName(user);
+  const [copied, setCopied] = useState(false);
+  const copyId = () => {
+    void navigator.clipboard?.writeText(String(user?.id)).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 1500); }).catch(() => undefined);
+  };
 
   useEffect(() => { onRefresh(); }, [onRefresh]);
 
@@ -29,7 +34,7 @@ export default function Profile({ initData, language, balance, initialView, isAd
   );
 
   return (
-    <div className="overlay profile-overlay">
+    <div className={`overlay profile-overlay${initialView === 'main' ? ' is-tab' : ''}`}>
       <section className="profile-page" role="dialog" aria-modal="true" aria-label={name}>
         <button className="profile-back" type="button" onClick={() => (view === 'main' || view === initialView ? onClose() : setView('main'))}><ArrowLeft size={18} /> {text.back}</button>
 
@@ -39,15 +44,16 @@ export default function Profile({ initData, language, balance, initialView, isAd
               {user?.photo_url && !photoFailed ? <img src={user.photo_url} alt="" referrerPolicy="no-referrer" onError={() => setPhotoFailed(true)} /> : Array.from(name)[0]}
             </span>
             <h2>{name}</h2>
-            {user?.id && <small>ID: {user.id}</small>}
+            {user?.id && <button className="profile-id" type="button" onClick={copyId}>ID: {user.id} {copied ? <Check size={13} /> : <Copy size={13} />}</button>}
           </div>
           {isAdmin && row(<ShieldCheck size={19} />, text.admin, onAdmin)}
           {row(<Plus size={19} />, text.topupRow, () => setView('topup'))}
           {row(<History size={19} />, text.history, () => setView('history'))}
           {row(<Package size={19} />, text.orders, onOrders)}
-          <Transfer initData={initData} language={language} balance={balance} onBalance={onBalance} />
+          {row(<Share2 size={19} />, text.share, onShare)}
         </>}
 
+        {view === 'transfer' && <Transfer initData={initData} language={language} balance={balance} hideBalance={hideBalance} onBalance={onBalance} />}
         {view === 'topup' && <Topup initData={initData} language={language} onSent={onTopupSent} />}
         {view === 'history' && <HistoryList initData={initData} language={language} onBalance={onBalance} />}
       </section>
@@ -55,7 +61,7 @@ export default function Profile({ initData, language, balance, initialView, isAd
   );
 }
 
-function Transfer({ initData, language, balance, onBalance }: { initData: string; language: Language; balance: number | null; onBalance: (value: number) => void }) {
+function Transfer({ initData, language, balance, hideBalance, onBalance }: { initData: string; language: Language; balance: number | null; hideBalance: boolean; onBalance: (value: number) => void }) {
   const text = WALLET_TEXT[language];
   const money = (value: number) => `${fixed(value)} ${currencyName(language)}`;
   const [to, setTo] = useState('');
@@ -63,7 +69,8 @@ function Transfer({ initData, language, balance, onBalance }: { initData: string
   const [comment, setComment] = useState('');
   const [check, setCheck] = useState<{ id: string; name?: string; error?: string } | null>(null);
   const [sending, setSending] = useState(false);
-  const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  const [notice, setNotice] = useState('');
+  const [done, setDone] = useState<{ name: string; to: string; value: number; fee: number; comment: string; date: string } | null>(null);
   // Агар паём гум шавад ва корбар дубора пахш кунад, ҳамон ID меравад — пул ду бор намеравад
   const request = useRef({ key: '', id: '' });
 
@@ -82,44 +89,51 @@ function Transfer({ initData, language, balance, onBalance }: { initData: string
     return () => { active = false; window.clearTimeout(timer); };
   }, [to, initData, language]);
 
-  const paste = async () => {
-    try {
-      const copied = (await navigator.clipboard.readText()).replace(/\D/g, '').slice(0, 15);
-      if (!copied) throw new Error('empty');
-      setTo(copied);
-      setNotice(null);
-    } catch {
-      setNotice({ ok: false, text: text.pasteHint });
-    }
-  };
-
   const send = async () => {
     const key = `${to}|${value}|${comment}`;
     if (request.current.key !== key) request.current = { key, id: newRequestId() };
     setSending(true);
-    setNotice(null);
+    setNotice('');
     const result = await walletApi('wallet/transfer', initData, { to, amount: value / 100, comment, request_id: request.current.id });
     setSending(false);
-    if (!result.ok) { setNotice({ ok: false, text: errorText(language, result.code) }); return; }
+    if (!result.ok) { setNotice(errorText(language, result.code)); return; }
     onBalance(Number(result.balance));
     request.current = { key: '', id: '' };
+    setDone({ name: found?.name ?? '', to, value, fee, comment: comment.trim(), date: new Date().toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) });
     setTo(''); setAmount(''); setComment(''); setCheck(null);
-    setNotice({ ok: true, text: text.sent });
   };
 
   const tooMuch = value > 0 && value + fee > have;
+  if (done) {
+    const rows = [[text.to, done.name], ['Chat ID', done.to], [text.amount, money(done.value)], [text.fee, money(done.fee)], ...(done.comment ? [[text.commentShort, done.comment]] : []), [text.time, done.date]];
+    return (
+      <div className="receipt completed transfer-done" role="status">
+        <div className="receipt-badge"><Check size={32} /></div>
+        <h3>{text.sent}</h3>
+        <p className="receipt-hint">{money(done.value)}</p>
+        <div className="ticket">
+          <div className="ticket-head"><span className="ticket-logo">AS</span><div><small>{text.receipt}</small><strong>AlmazStoreTJ</strong></div></div>
+          <div className="ticket-cut" />
+          {rows.map(([label, value]) => <div className="ticket-row" key={label}><span>{label}</span><b>{value}</b></div>)}
+          <div className="ticket-cut" />
+          <div className="ticket-total"><span>{text.charged}</span><b>{money(done.value + done.fee)}</b></div>
+          <div className="ticket-stamp">{text.stamp}</div>
+        </div>
+        <button className="receipt-main" type="button" onClick={() => setDone(null)}>{text.again}</button>
+      </div>
+    );
+  }
   return (
     <div className="transfer-box">
-      <div className="transfer-title"><h3>{text.transfer}</h3><span>{text.balance}: {balance === null ? '—' : money(have)}</span></div>
+      <div className="transfer-title"><h3>{text.transfer}</h3><span>{text.balance}: {hideBalance ? '••••' : balance === null ? '—' : money(have)}</span></div>
       <label htmlFor="transfer-to">{text.recipient}</label>
       <div className="transfer-field">
-        <input id="transfer-to" inputMode="numeric" autoComplete="off" value={to} onChange={(event) => { setTo(event.target.value.replace(/\D/g, '').slice(0, 15)); setNotice(null); }} />
-        <button type="button" onClick={() => void paste()}>{text.paste}</button>
+        <input id="transfer-to" inputMode="numeric" autoComplete="off" value={to} onChange={(event) => { setTo(event.target.value.replace(/\D/g, '').slice(0, 15)); setNotice(''); }} />
       </div>
       {/^\d{5,15}$/.test(to) && <p className={`transfer-check ${found?.name ? 'ok' : found?.error ? 'bad' : ''}`}>{found?.name ? <><Check size={13} /> {text.to}: {found.name}</> : found?.error ?? text.checking}</p>}
       <label htmlFor="transfer-amount">{text.amountMin}</label>
       <div className="transfer-field">
-        <input id="transfer-amount" inputMode="decimal" autoComplete="off" value={amount} onChange={(event) => { setAmount(cleanAmount(event.target.value)); setNotice(null); }} />
+        <input id="transfer-amount" inputMode="decimal" autoComplete="off" value={amount} onChange={(event) => { setAmount(cleanAmount(event.target.value)); setNotice(''); }} />
         <button type="button" disabled={maxSend(have) < 100} onClick={() => setAmount(fixed(maxSend(have)))}>{text.all}</button>
       </div>
       <label htmlFor="transfer-comment">{text.comment}</label>
@@ -131,7 +145,7 @@ function Transfer({ initData, language, balance, onBalance }: { initData: string
         <p><span>{text.total}</span><b>{money(value + fee)}</b></p>
       </div>
       {tooMuch && <p className="transfer-check bad">{text.errors.no_money}</p>}
-      {notice && <p className={`transfer-check ${notice.ok ? 'ok' : 'bad'}`} role="status">{notice.text}</p>}
+      {notice && <p className="transfer-check bad" role="status">{notice}</p>}
       <button className="primary-button full" type="button" disabled={sending || !found?.name || value < 100 || tooMuch} onClick={() => void send()}>{text.pay} ({money(value + fee)})</button>
     </div>
   );

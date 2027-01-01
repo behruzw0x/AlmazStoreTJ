@@ -16,15 +16,25 @@
 .balance-bottom small { display: block; overflow: hidden; font-size: 11px; color: #9fb6dc; text-transform: uppercase; white-space: nowrap; text-overflow: ellipsis; }
 .balance-bottom button { display: flex; flex: none; align-items: center; gap: 6px; padding: 11px 16px; border: 0; border-radius: 16px; background: linear-gradient(135deg, #3aa8ff, #1c5fe0); box-shadow: 0 6px 18px rgba(40, 130, 255, .5); color: #fff; font: 800 13px inherit; cursor: pointer; }
 
+.balance-bottom > .balance-actions { display: flex; flex: none; flex-direction: column; gap: 8px; }
+.balance-actions button { justify-content: center; }
+.balance-bottom .balance-transfer { border: 1px solid rgba(140, 200, 255, .45); background: rgba(255, 255, 255, .07); box-shadow: none; backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+
 /* Профил */
 .overlay.profile-overlay { z-index: 30; justify-content: center; background: linear-gradient(180deg, #0d1a3d, #070d1f); }
+.overlay.profile-overlay.is-tab { z-index: 20; }
+.is-tab .profile-page { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
+.profile-id { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid rgba(112, 157, 220, .3); border-radius: 99px; background: none; color: #8f9dbb; font-size: 12px; cursor: pointer; }
+.profile-head h2 + .profile-id { margin-top: 6px; }
+.transfer-done { --tone: #3fdb9b; margin-top: 14px; }
+.transfer-done .ticket-stamp { position: static; display: block; width: max-content; margin: 12px auto 0; }
+.transfer-done .receipt-hint { font-size: 30px; font-weight: 700; color: #fff; }
 .profile-page { width: min(520px, 100%); height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: 14px 16px calc(32px + env(safe-area-inset-bottom)); }
 .profile-back { display: inline-flex; align-items: center; gap: 6px; padding: 6px 0; border: 0; background: none; color: #8f9dbb; font-size: 13px; cursor: pointer; }
 .profile-head { text-align: center; margin-bottom: 14px; }
 .profile-avatar { display: inline-grid; place-items: center; width: 80px; height: 80px; overflow: hidden; border: 3px solid #3f9dff; border-radius: 50%; background: linear-gradient(135deg, #3aa8ff, #6a4cf0); font-size: 30px; font-weight: 800; }
 .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
 .profile-head h2 { margin: 6px 0 0; font-size: 19px; overflow-wrap: anywhere; }
-.profile-head small { font-size: 12px; color: #8f9dbb; user-select: text; -webkit-user-select: text; }
 .profile-row { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 8px; padding: 12px 14px; border: 1px solid rgba(112, 157, 220, .3); border-radius: 16px; background: #111d3c; color: #fff; text-align: left; cursor: pointer; }
 .profile-row > svg:first-child { color: #5cc0ff; }
 .profile-row strong { flex: 1; font-size: 14px; }
