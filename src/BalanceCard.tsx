@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import type { CSSProperties, PointerEvent } from 'react';
-import { ArrowLeftRight, Plus } from 'lucide-react';
+import { ArrowLeftRight, Check, Copy, Plus } from 'lucide-react';
 import { assetUrl } from './assets';
 import type { Language } from './catalog';
 import { readUser, fullName } from './telegramUser';
@@ -15,6 +15,10 @@ export default function BalanceCard({ language, balance, hidden, onTopup, onTran
   const text = WALLET_TEXT[language];
   const [user] = useState(readUser);
   const [tilt, setTilt] = useState(0);
+  const [copied, setCopied] = useState(false);
+  const copy = () => {
+    void navigator.clipboard?.writeText(String(user?.id)).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 1500); }).catch(() => undefined);
+  };
   const start = useRef<number | null>(null);
   const number = user?.id ? String(user.id).replace(/(\d{4})(?=\d)/g, '$1 ') : '••••';
 
@@ -40,12 +44,16 @@ export default function BalanceCard({ language, balance, hidden, onTopup, onTran
             <span>{text.yourBalance}</span>
             <strong>{hidden ? '••••' : balance === null ? '—' : balance.toFixed(2)} <i>{currencyName(language)}</i></strong>
           </div>
-          <div className="balance-bottom">
-            <div><span className="balance-number">{number}</span><small>{fullName(user)}</small></div>
-            <div className="balance-actions">
-              <button className="balance-transfer" type="button" onClick={onTransfer}><ArrowLeftRight size={16} strokeWidth={3} />{text.send}</button>
-              <button type="button" onClick={onTopup}><Plus size={16} strokeWidth={3} />{text.topup}</button>
+          <div className="balance-id">
+            <div className="balance-number-row">
+              <span className="balance-number">{number}</span>
+              {user?.id && <button className="balance-copy" type="button" onClick={copy} aria-label="Copy ID">{copied ? <Check size={13} /> : <Copy size={13} />}</button>}
             </div>
+            <small>{fullName(user)}</small>
+          </div>
+          <div className="balance-actions">
+            <button className="balance-transfer" type="button" onClick={onTransfer}><ArrowLeftRight size={16} strokeWidth={3} />{text.send}</button>
+            <button type="button" onClick={onTopup}><Plus size={16} strokeWidth={3} />{text.topup}</button>
           </div>
         </div>
       </div>
