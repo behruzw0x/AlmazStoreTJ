@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { scrollDirection, scrollPace } from './scrollSpeed';
 
 // Аниматсияи мағозаҳо ва бастаҳо ҳангоми скролл («Анимацияи баланд» дар танзимот).
-// Танҳо transform ва opacity, то телефонҳои суст низ ранҷ накашанд.
+// Танҳо transform (бе opacity, то корти намоён «чашмак» назанад), то телефонҳои суст низ ранҷ накашанд.
 const TARGETS = '.store-slot, .product-card';
 const EASE = 'cubic-bezier(.2,.8,.3,1)';
 
@@ -33,7 +33,7 @@ export function useScrollReveal(enabled: boolean) {
         const store = target.matches('.store-slot');
         const delay = !slow ? 0 : store ? order++ * 70 : Math.min(order++, 5) * 55;
         const shift = (store ? 44 : 28) * (slow ? 1 : .4) * direction;
-        play(target, [{ opacity: slow ? .25 : .7, transform: `translateY(${shift}px) scale(${slow ? .94 : .98})` }, { opacity: 1, transform: 'none' }], { duration: slow ? (store ? 460 : 400) : 200, delay, easing: EASE });
+        play(target, [{ transform: `translateY(${shift}px) scale(${slow ? .94 : .98})` }, { transform: 'none' }], { duration: slow ? (store ? 460 : 400) : 200, delay, easing: EASE });
         if (!slow) continue;
         if (store) {
           play(target.querySelector('.store-tile-art'), [{ transform: 'scale(.65) rotate(-8deg)' }, { transform: 'scale(1.08) rotate(2deg)', offset: .7 }, { transform: 'none' }], { duration: 600, delay: delay + 100, easing: 'ease-out' });
@@ -47,7 +47,7 @@ export function useScrollReveal(enabled: boolean) {
     // Танҳо баъди хеле дур шудан аз экран аз нав омода мешавад, то дар канор такрор накунад
     const leave = new IntersectionObserver((entries) => {
       for (const { target, isIntersecting } of entries) if (!isIntersecting) seen.delete(target);
-    }, { rootMargin: '90px 0px' });
+    }, { rootMargin: '400px 0px' });
 
     const watch = () => root.querySelectorAll(TARGETS).forEach((node) => { enter.observe(node); leave.observe(node); });
     watch();
