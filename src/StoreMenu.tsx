@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { CSSProperties } from 'react';
 import { assetUrl } from './assets';
 import StoreFooter from './StoreFooter';
+import BannerIcons from './BannerIcons';
 import { STORES, STORE_LABELS } from './catalog';
 import type { StoreId } from './catalog';
 
@@ -12,9 +13,14 @@ const SUBTITLE: Record<StoreId, string> = { freefire: 'storeFreefireSub', pubg: 
 
 // Баннери солинавӣ. Барои хомӯш кардан блоки "ny-banner"-ро дар поён нест кунед.
 const NEW_YEAR = {
-  tj: ['2027-ро бо хизматрасонии мо', 'дурахшонтар созед!'],
-  ru: ['Сделайте 2027 год', 'ярче с нашим сервисом!'],
-  en: ['Make 2027 shine', 'brighter with our service!'],
+  tj: ['2027-ро бо хизматрасонии мо', 'дурахшонтар созед!', 'Ҳама дар як ҷо!'],
+  ru: ['Сделайте 2027 год', 'ярче с нашим сервисом!', 'Всё в одном месте!'],
+  en: ['Make 2027 shine', 'brighter with our service!', 'All in one place!'],
+} as const;
+const CARDS = {
+  tj: { guide: ['Чӣ тавр фармоиш диҳем?', '4 қадами оддӣ', 'ДАСТУР'], agent: ['Зеҳни сунъӣ омад!', 'ASTJ Agent', 'НАВ'] },
+  ru: { guide: ['Как оформить заказ?', '4 простых шага', 'ГАЙД'], agent: ['ИИ уже здесь!', 'ASTJ Agent', 'НОВОЕ'] },
+  en: { guide: ['How to order?', '4 simple steps', 'GUIDE'], agent: ['AI has arrived!', 'ASTJ Agent', 'NEW'] },
 } as const;
 // Искраҳо: [ҷой (%), таъхир (с), давомнокӣ (с), майл ба паҳлу (px)]
 const SPARKS = [[6, 0, 2.6, 10], [13, 1.4, 3.1, -8], [21, .7, 2.3, 6], [29, 2.1, 2.8, -12], [37, .3, 3.3, 9], [45, 1.7, 2.5, -6], [53, .9, 3, 12], [61, 2.4, 2.4, -9], [69, .5, 2.9, 7], [77, 1.9, 2.2, -11], [85, 1.1, 3.2, 8], [93, .2, 2.7, -7]];
@@ -38,24 +44,24 @@ export default function StoreMenu({ t, onSelect, language, onAgent }: Props) {
         <div className="card-host">
           <div className="ny-banner">
             <span className="ny-sparks" aria-hidden="true">{SPARKS.map(([x, delay, time, drift], i) => <b key={i} style={{ left: `${x}%`, animationDelay: `${delay}s`, animationDuration: `${time}s`, '--drift': `${drift}px` } as CSSProperties} />)}</span>
+            <img className="ny-photo" src={assetUrl('banner-bg.webp')} alt="" />
             <i className="ny-star ny-star-left" aria-hidden="true" /><i className="ny-star ny-star-left-small" aria-hidden="true" />
-            <p>{NEW_YEAR[language][0]}<strong>{NEW_YEAR[language][1]}</strong></p>
+            <BannerIcons />
+            <p>{NEW_YEAR[language][0]}<strong>{NEW_YEAR[language][1]}</strong><em>{NEW_YEAR[language][2]}</em></p>
             <i className="ny-star ny-star-right" aria-hidden="true" /><i className="ny-star ny-star-right-small" aria-hidden="true" />
           </div>
           </div>
-        <div className="card-host">
-        <button className="store-news-card agent-news" type="button" onClick={onAgent}>
-          <span className="store-news-icon"><Sparkles size={23} /></span>
-          <span className="store-news-copy"><strong>{language === 'ru' ? 'Искусственный интеллект уже здесь!' : language === 'en' ? 'AI has arrived!' : 'Зеҳни сунъӣ омад!'} <em>{language === 'ru' ? 'НОВОЕ' : language === 'en' ? 'NEW' : 'НАВ'}</em></strong><small>ASTJ Agent {language === 'ru' ? 'отвечает на вопросы и помогает с заказами' : language === 'en' ? 'answers questions and helps with orders' : 'ба саволҳо ва омори фармоишҳо ҷавоб медиҳад'}</small></span>
-          <ArrowRight className="store-news-arrow" size={23} />
-        </button>
-        </div>
-        <div className="card-host">
-        <button className="store-news-card guide-news" type="button" onClick={() => setGuideOpen(true)}>
-          <span className="store-news-icon"><BookOpen size={23} /></span>
-          <span className="store-news-copy"><strong>{language === 'ru' ? 'Как оформить заказ?' : language === 'en' ? 'How to place an order?' : 'Чӣ тавр фармоиш диҳем?'} <em>{language === 'ru' ? 'ГАЙД' : language === 'en' ? 'GUIDE' : 'ДАСТУР'}</em></strong><small>{language === 'ru' ? '4 простых шага' : language === 'en' ? '4 simple steps' : '4 қадами оддӣ'}</small></span>
-          <ArrowRight className="store-news-arrow" size={23} />
-        </button>
+        <div className="news-pair">
+          <button className="store-news-card guide-news" type="button" onClick={() => setGuideOpen(true)}>
+            <span className="store-news-icon"><BookOpen size={21} /></span>
+            <span className="store-news-copy"><strong>{CARDS[language].guide[0]}</strong><small>{CARDS[language].guide[1]}</small></span>
+            <em>{CARDS[language].guide[2]}</em>
+          </button>
+          <button className="store-news-card agent-news" type="button" onClick={onAgent}>
+            <span className="store-news-icon"><Sparkles size={21} /></span>
+            <span className="store-news-copy"><strong>{CARDS[language].agent[0]}</strong><small>{CARDS[language].agent[1]}</small></span>
+            <em>{CARDS[language].agent[2]}</em>
+          </button>
         </div>
       </div>
       <p className="eyebrow">{t('chooseStore')}</p>

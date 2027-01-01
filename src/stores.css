@@ -147,3 +147,25 @@ body:not(.app-revealed) .store-tile { animation-play-state: paused; }
 /* Скролли сахт: поёна бе аниматсия */
 .store-footer.instant .footer-link, .store-footer.instant .footer-badges span, .store-footer.instant .footer-copy { transition: none; }
 .store-footer.instant .footer-icon { animation: none; }
+
+/* Баннери калон: акси мағоза дар замина, се нишона */
+.ny-banner { flex-direction: column; gap: 14px; padding: 18px 16px 14px; }
+.ny-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 45%; opacity: .6; }
+.ny-banner::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6,14,38,.15), rgba(6,14,38,.5) 45%, rgba(6,14,38,.92) 80%); }
+.ny-banner .ny-sparks, .ny-banner .ny-star, .ny-tiles, .ny-banner p { z-index: 1; }
+.ny-banner p { text-shadow: 0 2px 8px #020818; }
+.ny-banner strong { text-shadow: none; filter: drop-shadow(0 2px 5px #020818); }
+.ny-banner em { display: block; margin-top: 4px; font-style: normal; font-weight: 700; font-size: .82em; color: #dfe8ff; letter-spacing: .04em; }
+.ny-tiles { position: relative; display: flex; justify-content: center; align-items: center; gap: 16px; }
+.ny-tile { display: grid; place-items: center; width: clamp(72px, 23vw, 88px); aspect-ratio: 1; border-radius: 28%; background: radial-gradient(circle at 35% 20%, #2c4a72, #122341 55%, #0a1328); box-shadow: inset 0 1px 1px rgba(190,220,255,.35), 0 8px 18px rgba(0,0,0,.45); }
+.ny-tile:nth-child(2) { width: clamp(84px, 27vw, 102px); }
+.ny-tile svg { width: 94%; height: 94%; }
+/* Гайд ва зеҳни сунъӣ паҳлуи ҳам */
+.news-pair { display: flex; align-items: stretch; gap: 10px; margin-top: 2px; }
+.news-pair .store-news-card { flex: 1; width: auto; min-width: 0; gap: 9px; padding: 12px 10px; text-align: left; }
+.news-pair .store-news-icon { width: 40px; height: 40px; border-radius: 15px; }
+.news-pair .store-news-copy { gap: 3px; }
+.news-pair .store-news-copy strong { display: block; font-size: clamp(12px, 3.4vw, 16px); line-height: 1.3; }
+.news-pair .store-news-copy small { font-size: 11px; }
+.news-pair .store-news-card > em { position: absolute; top: -8px; right: 12px; padding: 2px 8px; border-radius: 99px; background: #7856e9; color: #11142b; font-size: 9px; font-style: normal; font-weight: 800; }
+.news-pair .guide-news > em { background: #0f2a4d; color: #4fc3ff; border: 1px solid #2f86d6; }
