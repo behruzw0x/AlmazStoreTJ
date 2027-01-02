@@ -30,7 +30,7 @@ export const cleanAmount = (value: string) => {
   return rest.length ? `${whole.slice(0, 7)}.${rest.join('').slice(0, 2)}` : whole.slice(0, 7);
 };
 export const newRequestId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
-export const currencyName = (language: Language) => (language === 'en' ? 'TJS' : 'смн');
+export const currencyName = () => 'TJS';
 
 export function useBalance(initData: string, ready: boolean, menuVisible: boolean) {
   const [balance, setBalance] = useState<number | null>(null);
@@ -54,10 +54,10 @@ export const WALLET_TEXT = {
   tj: {
     yourBalance: 'Баланси шумо', topup: 'Пур кардан', topupRow: 'Пуркунӣ', history: 'Таърихи амалиётҳо', orders: 'Фармоишҳои ман', admin: 'Панели админ', back: 'Қафо',
     transfer: 'Интиқоли маблағ', balance: 'Баланс', recipient: 'Чат ID-и қабулкунанда', send: 'Интиқол', share: 'Ба дӯстон фиристодан', commentShort: 'Комментария', time: 'Вақт', receipt: 'Чеки интиқол', charged: 'Гирифта шуд', stamp: 'ИҶРО ШУД', again: 'Интиқоли нав', hideBalance: 'Пинҳон кардани баланс', hideBalanceHint: 'Дар экран •••• намоён мешавад', device: 'Дастгоҳ', homeScreen: 'Илова ба экрани асосӣ', homeScreenHint: 'Мағозаро бо як пахш кушоед', clearIds: 'Тоза кардани ID-ҳои захирашуда', clearIdsHint: 'ID ва username-ҳои фармоишҳои пештара', clearConfirm: 'Барои тасдиқ боз пахш кунед', cleared: 'Тоза шуд',
-    amount: 'Маблағ', amountMin: 'Маблағ (ҳадди ақал 1 смн)', all: 'Ҳамааш', comment: 'Комментария (ихтиёрӣ)', fee: 'Комиссия - 1%', total: 'Гирифта мешавад', pay: 'Пардохт',
+    amount: 'Маблағ', amountMin: 'Маблағ (ҳадди ақал 1 TJS)', all: 'Ҳамааш', comment: 'Комментария (ихтиёрӣ)', fee: 'Комиссия - 1%', total: 'Гирифта мешавад', pay: 'Пардохт',
     checking: 'Санҷиш…', to: 'Қабулкунанда', sent: 'Маблағ фиристода шуд.',
-    topupAmount: 'Маблағ (ҳадди ақал 2 смн)', method: 'Усули пардохт', next: 'Идома', other: 'Дигар бонкҳо',
-    createdTitle: 'Пуркунии баланс', createdText: 'Маблағи дақиқ {amount} смн-ро пардохт кунед. Тафсилот дар чати бот. Чек фиристодан лозим нест.',
+    topupAmount: 'Маблағ (ҳадди ақал 2 TJS)', method: 'Усули пардохт', next: 'Идома', other: 'Дигар бонкҳо',
+    createdTitle: 'Пуркунии баланс', createdText: 'Маблағи дақиқ {amount} TJS-ро пардохт кунед. Тафсилот дар чати бот. Чек фиристодан лозим нест.',
     empty: 'Ҳоло ягон амалиёт нест.',
     types: { topup: 'Пуркунӣ', transfer_out: 'Интиқол ба', transfer_in: 'Интиқол аз', purchase: 'Харид', refund: 'Баргардонидан', admin: 'Тағйири админ' },
     errors: { no_money: 'Маблағ дар баланс намерасад.', bad_amount: 'Маблағ нодуруст аст.', no_user: 'Ин корбар ботро истифода намебарад.', self: 'Ба худатон фиристода намешавад.', bad_recipient: 'Чат ID нодуруст аст.', too_many: 'Пуркуниҳои пардохтнашуда зиёданд. Каме дертар кӯшиш кунед.', busy: 'Ҳоло банд аст, каме дертар кӯшиш кунед.', bot_unreachable: 'Аввал дар чати бот /start пахш кунед.', not_subscribed: 'Аввал ба канал обуна шавед.', blocked: 'Аккаунт маҳдуд аст.', network: 'Пайваст нашуд. Дубора кӯшиш кунед.', server: 'Хато шуд. Дубора кӯшиш кунед.' },
@@ -67,10 +67,10 @@ export const WALLET_TEXT = {
   ru: {
     yourBalance: 'Ваш баланс', topup: 'Пополнить', topupRow: 'Пополнение', history: 'История операций', orders: 'Мои заказы', admin: 'Панель админа', back: 'Назад',
     transfer: 'Перевод средств', balance: 'Баланс', recipient: 'Chat ID получателя', send: 'Перевод', share: 'Поделиться с друзьями', commentShort: 'Комментарий', time: 'Время', receipt: 'Чек перевода', charged: 'Списано', stamp: 'ВЫПОЛНЕНО', again: 'Новый перевод', hideBalance: 'Скрыть баланс', hideBalanceHint: 'На экране будет ••••', device: 'Устройство', homeScreen: 'Добавить на главный экран', homeScreenHint: 'Открывайте магазин одним нажатием', clearIds: 'Удалить сохранённые ID', clearIdsHint: 'ID и username из прошлых заказов', clearConfirm: 'Нажмите ещё раз для подтверждения', cleared: 'Удалено',
-    amount: 'Сумма', amountMin: 'Сумма (минимум 1 смн)', all: 'Всё', comment: 'Комментарий (необязательно)', fee: 'Комиссия - 1%', total: 'Будет списано', pay: 'Оплатить',
+    amount: 'Сумма', amountMin: 'Сумма (минимум 1 TJS)', all: 'Всё', comment: 'Комментарий (необязательно)', fee: 'Комиссия - 1%', total: 'Будет списано', pay: 'Оплатить',
     checking: 'Проверка…', to: 'Получатель', sent: 'Перевод отправлен.',
-    topupAmount: 'Сумма (минимум 2 смн)', method: 'Способ оплаты', next: 'Продолжить', other: 'Другие банки',
-    createdTitle: 'Пополнение баланса', createdText: 'Переведите точно {amount} смн. Детали в чате бота. Чек отправлять не нужно.',
+    topupAmount: 'Сумма (минимум 2 TJS)', method: 'Способ оплаты', next: 'Продолжить', other: 'Другие банки',
+    createdTitle: 'Пополнение баланса', createdText: 'Переведите точно {amount} TJS. Детали в чате бота. Чек отправлять не нужно.',
     empty: 'Операций пока нет.',
     types: { topup: 'Пополнение', transfer_out: 'Перевод для', transfer_in: 'Перевод от', purchase: 'Покупка', refund: 'Возврат', admin: 'Изменение админом' },
     errors: { no_money: 'Недостаточно средств.', bad_amount: 'Неверная сумма.', no_user: 'Этот пользователь не пользуется ботом.', self: 'Себе перевести нельзя.', bad_recipient: 'Неверный Chat ID.', too_many: 'Много неоплаченных пополнений. Попробуйте позже.', busy: 'Сейчас занято, попробуйте позже.', bot_unreachable: 'Сначала нажмите /start в чате бота.', not_subscribed: 'Сначала подпишитесь на канал.', blocked: 'Аккаунт ограничен.', network: 'Нет связи. Повторите.', server: 'Ошибка. Повторите.' },

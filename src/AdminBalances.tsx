@@ -49,7 +49,7 @@ export default function AdminBalances({ initData, language }: { initData: string
         <article className="balance-user" key={user.id}>
           <button type="button" onClick={() => { setOpenId(openId === user.id ? '' : user.id); setAmount(''); setNotice(null); }}>
             <span><strong>{user.name}{user.username ? ` @${user.username}` : ''}</strong><small>ID {user.id}</small></span>
-            <b>{user.balance.toFixed(2)} {currencyName(language)}</b>
+            <b>{user.balance.toFixed(2)} {currencyName()}</b>
           </button>
           {openId === user.id && <div className="transfer-field">
             <input inputMode="decimal" value={amount} placeholder={text.amount} onChange={(event) => setAmount(cleanAmount(event.target.value))} />

@@ -4,7 +4,8 @@ import { ArrowLeftRight, Check, Copy, Plus } from 'lucide-react';
 import { assetUrl } from './assets';
 import type { Language } from './catalog';
 import { readUser, fullName } from './telegramUser';
-import { WALLET_TEXT, currencyName } from './wallet';
+import { WALLET_TEXT } from './wallet';
+import { showPrice } from './catalog';
 import './wallet.css';
 
 // Искраҳо: [ҷой (%), таъхир (с), давомнокӣ (с), майл ба паҳлу (px)]
@@ -16,6 +17,8 @@ export default function BalanceCard({ language, balance, hidden, onTopup, onTran
   const [user] = useState(readUser);
   const [tilt, setTilt] = useState(0);
   const [copied, setCopied] = useState(false);
+  // Баланс бо асъори интихобшуда дар танзимот
+  const [amount, currency] = showPrice(balance ?? 0).split(' ');
   const copy = () => {
     void navigator.clipboard?.writeText(String(user?.id)).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 1500); }).catch(() => undefined);
   };
@@ -42,7 +45,7 @@ export default function BalanceCard({ language, balance, hidden, onTopup, onTran
           </div>
           <div className="balance-amount">
             <span>{text.yourBalance}</span>
-            <strong>{hidden ? '••••' : balance === null ? '—' : balance.toFixed(2)} <i>{currencyName(language)}</i></strong>
+            <strong>{hidden ? '••••' : balance === null ? '—' : amount} <i>{currency}</i></strong>
           </div>
           <div className="balance-id">
             <div className="balance-number-row">

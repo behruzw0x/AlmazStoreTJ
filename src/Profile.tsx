@@ -63,7 +63,7 @@ export default function Profile({ initData, language, balance, hideBalance, init
 
 function Transfer({ initData, language, balance, hideBalance, onBalance }: { initData: string; language: Language; balance: number | null; hideBalance: boolean; onBalance: (value: number) => void }) {
   const text = WALLET_TEXT[language];
-  const money = (value: number) => `${fixed(value)} ${currencyName(language)}`;
+  const money = (value: number) => `${fixed(value)} ${currencyName()}`;
   const [to, setTo] = useState('');
   const [amount, setAmount] = useState('');
   const [comment, setComment] = useState('');
@@ -125,7 +125,7 @@ function Transfer({ initData, language, balance, hideBalance, onBalance }: { ini
   }
   return (
     <div className="transfer-box">
-      <div className="transfer-title"><h3>{text.transfer}</h3><span>{text.balance}: {hideBalance ? '••••' : balance === null ? '—' : money(have)}</span></div>
+      <div className="transfer-title"><h3>{text.transfer}</h3><span>{text.balance}: {hideBalance ? '••••' : balance === null ? '—' : showPrice(balance)}</span></div>
       <label htmlFor="transfer-to">{text.recipient}</label>
       <div className="transfer-field">
         <input id="transfer-to" inputMode="numeric" autoComplete="off" value={to} onChange={(event) => { setTo(event.target.value.replace(/\D/g, '').slice(0, 15)); setNotice(''); }} />
@@ -192,7 +192,7 @@ function HistoryList({ initData, language, onBalance }: { initData: string; lang
   const text = WALLET_TEXT[language];
   const [items, setItems] = useState<WalletEntry[] | null>(null);
   const [error, setError] = useState('');
-  const currency = currencyName(language);
+  const currency = currencyName();
 
   useEffect(() => {
     let active = true;
