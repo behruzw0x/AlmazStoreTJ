@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ArrowLeft, Banknote, Check, ChevronRight, Copy, History, Package, Plus, Share2, ShieldCheck } from 'lucide-react';
 import { assetUrl } from './assets';
+import { showPrice } from './catalog';
 import type { Language } from './catalog';
 import { readUser, fullName } from './telegramUser';
 import { WALLET_TEXT, cleanAmount, currencyName, errorText, feeOf, fixed, maxSend, newRequestId, toDirams, walletApi } from './wallet';
