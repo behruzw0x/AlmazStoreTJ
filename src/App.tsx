@@ -535,7 +535,12 @@ function App() {
     return (unsafe?.start_param || new URLSearchParams(window.location.search).get('tgWebAppStartParam')) === 'support';
   });
   const supportUnread = useUnreadSupport(ASTJ_API, initData, supportOpen);
-  const [profile, setProfile] = useState<ProfileView | null>(null);
+  // Тугмаҳои «Пуркунӣ» ва «Интиқол»-и /profile аппро бо startapp мекушоянд
+  const [profile, setProfile] = useState<ProfileView | null>(() => {
+    const param = (tgApp as { initDataUnsafe?: { start_param?: string } } | undefined)?.initDataUnsafe?.start_param
+      || new URLSearchParams(window.location.search).get('tgWebAppStartParam');
+    return param === 'topup' || param === 'transfer' ? param : null;
+  });
   const { balance, setBalance, refresh: refreshBalance } = useBalance(initData, authStatus === 'ready', menuOpen);
   // Агар ҷавоб гум шавад ва корбар дубора пахш кунад, пул ду бор гирифта намешавад
   const balanceRequest = useRef({ key: '', id: '' });
